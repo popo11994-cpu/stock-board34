@@ -62,7 +62,8 @@
     body.dark-mode select { background-color: #0f172a !important; color: #f1f5f9 !important; border-color: #334155 !important; }
     body.dark-mode .mf-btn.bg-white,
     body.dark-mode .vm-btn.bg-white,
-    body.dark-mode .hm-mode-btn.bg-white { background-color: #334155 !important; color: #ffffff !important; }
+    body.dark-mode .hm-mode-btn.bg-white,
+    body.dark-mode .xm-scope-btn.bg-white { background-color: #334155 !important; color: #ffffff !important; }
     body.dark-mode #btn-xirr { background-color: rgba(16, 185, 129, 0.16) !important; border-color: rgba(16, 185, 129, 0.4) !important; color: #6ee7b7 !important; }
   </style>
 </head>
@@ -785,16 +786,26 @@
       <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
         <div>
           <h2 class="text-base font-bold text-slate-900">年化報酬計算 (XIRR 資金加權)</h2>
-          <p class="text-[11px] text-slate-500">自動串接即時股票總市值，並納入資金注入、提領與未使用現金</p>
+          <p class="text-[11px] text-slate-500">可切換「全部 / 美股 / 台股」獨立計算，自動納入即時市值、資金進出與未使用現金</p>
         </div>
         <button id="xm-close" type="button" class="text-slate-400 hover:text-slate-700 p-1">✕</button>
       </div>
 
       <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
+        <!-- Scope Tabs: 全部 / 美股 / 台股 -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="xm-scope-group" class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200 text-xs font-semibold">
+            <button type="button" data-scope="ALL" class="xm-scope-btn px-3 py-1 rounded-md bg-white text-slate-900 shadow-2xs transition">全部 (台+美)</button>
+            <button type="button" data-scope="US" class="xm-scope-btn px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">美股</button>
+            <button type="button" data-scope="TW" class="xm-scope-btn px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">台股</button>
+          </div>
+          <span id="xm-scope-note" class="text-[11px] text-slate-400">目前統計：台股 + 美股合計</span>
+        </div>
+
         <!-- Core Summary KPIs -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
-            <div class="text-[11px] font-medium text-slate-500">年化報酬率 (XIRR)</div>
+            <div id="xm-xirr-title" class="text-[11px] font-medium text-slate-500">年化報酬率 (XIRR)</div>
             <div id="xm-xirr-val" class="mt-1 text-lg sm:text-xl font-extrabold text-slate-900">—</div>
             <div id="xm-duration-note" class="text-[10px] text-slate-400 mt-0.5">尚無資金紀錄</div>
           </div>
@@ -820,17 +831,17 @@
         <!-- Unused Cash Input Section -->
         <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/60 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-1">
-            <span class="text-xs font-bold text-slate-800">💵 未使用現金（計入目前總資產）</span>
+            <span class="text-xs font-bold text-slate-800">💵 未使用現金（美金計入美股、台幣計入台股）</span>
             <span id="xm-cash-total-label" translate="no" class="notranslate text-[11px] font-semibold text-slate-500">合計 NT$0</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div>
-              <label for="xm-cash-twd" class="block text-[11px] font-medium text-slate-600 mb-1">台幣閒置現金 (TWD)</label>
+            <div id="xm-cash-twd-wrap">
+              <label for="xm-cash-twd" class="block text-[11px] font-medium text-slate-600 mb-1">台股帳戶閒置現金 (TWD)</label>
               <input id="xm-cash-twd" type="number" step="any" min="0" placeholder="例如 150000"
                 class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
             </div>
-            <div>
-              <label for="xm-cash-usd" class="block text-[11px] font-medium text-slate-600 mb-1">美金閒置現金 (USD，自動乘即時匯率)</label>
+            <div id="xm-cash-usd-wrap">
+              <label for="xm-cash-usd" class="block text-[11px] font-medium text-slate-600 mb-1">美股帳戶閒置現金 (USD，自動乘即時匯率)</label>
               <input id="xm-cash-usd" type="number" step="any" min="0" placeholder="例如 3000"
                 class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-slate-900" />
             </div>
@@ -850,6 +861,13 @@
               <label for="xm-cf-date" class="block text-[10px] font-medium text-slate-500 mb-0.5">日期</label>
               <input id="xm-cf-date" type="date" required
                 class="w-full px-2 py-1.5 text-xs rounded-lg border border-slate-300 bg-white" />
+            </div>
+            <div class="col-span-1">
+              <label for="xm-cf-market" class="block text-[10px] font-medium text-slate-500 mb-0.5">市場歸屬</label>
+              <select id="xm-cf-market" class="w-full px-2 py-1.5 text-xs rounded-lg border border-slate-300 bg-white font-medium">
+                <option value="US">美股</option>
+                <option value="TW">台股</option>
+              </select>
             </div>
             <div class="col-span-1">
               <label for="xm-cf-type" class="block text-[10px] font-medium text-slate-500 mb-0.5">類型</label>
@@ -875,14 +893,14 @@
               <input id="xm-cf-amount" type="number" step="any" min="0.01" required placeholder="輸入金額"
                 class="w-full px-2 py-1.5 text-xs rounded-lg border border-slate-300 bg-white" />
             </div>
-            <div class="col-span-2 sm:col-span-1">
+            <div class="col-span-2 sm:col-span-2">
               <label for="xm-cf-note" class="block text-[10px] font-medium text-slate-500 mb-0.5">備註 (選填)</label>
-              <input id="xm-cf-note" type="text" placeholder="如：初始本金"
+              <input id="xm-cf-note" type="text" placeholder="如：初始本金、電匯加碼"
                 class="w-full px-2 py-1.5 text-xs rounded-lg border border-slate-300 bg-white" />
             </div>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <span id="xm-cf-fx-hint" class="text-[11px] text-slate-400">以台幣為統一基準計算 XIRR，選擇美金時可自訂當時換算匯率</span>
+            <span id="xm-cf-fx-hint" class="text-[11px] text-slate-400">支援台幣匯入美股（選美股＋TWD）或美金直接投入（選美股＋USD 並可填當時匯率）</span>
             <div class="flex items-center gap-1.5 shrink-0">
               <button id="xm-cf-cancel-edit" type="button" class="hidden px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
                 取消編輯
@@ -907,7 +925,7 @@
               <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
                 <tr>
                   <th class="px-3 py-2 font-semibold">日期</th>
-                  <th class="px-3 py-2 font-semibold">類型</th>
+                  <th class="px-3 py-2 font-semibold">市場 / 類型</th>
                   <th class="px-3 py-2 font-semibold text-right">原始金額</th>
                   <th class="px-3 py-2 font-semibold text-right">折合台幣</th>
                   <th class="px-3 py-2 font-semibold">備註</th>
@@ -4304,7 +4322,7 @@
     });
 
 
-    // 6. Annualized Return (XIRR) Calculator with Deposits, Withdrawals & Unused Cash
+    // 6. Annualized Return (XIRR) Calculator (ALL / US / TW) with Deposits, Withdrawals & Unused Cash
     const STORAGE_KEY_CASHFLOWS = 'tm_xirr_flows_v1';
     const STORAGE_KEY_UNUSED_CASH = 'tm_xirr_cash_v1';
 
@@ -4327,6 +4345,8 @@
       return { twd: 0, usd: 0 };
     })();
 
+    let xirrScope = 'ALL'; // 'ALL' | 'US' | 'TW'
+
     function saveXirrState() {
       safeSetStorage(STORAGE_KEY_CASHFLOWS, JSON.stringify(cashFlows));
       safeSetStorage(STORAGE_KEY_UNUSED_CASH, JSON.stringify(unusedCash));
@@ -4338,7 +4358,12 @@
       }
     }
 
-    function getCurrentPortfolioTWD() {
+    function getFlowMarket(cf) {
+      if (cf && (cf.market === 'US' || cf.market === 'TW')) return cf.market;
+      return (cf && cf.currency === 'USD') ? 'US' : 'TW';
+    }
+
+    function getCurrentPortfolioTWD(scope = 'ALL') {
       const safeFx = (Number.isFinite(usdTwdRate) && usdTwdRate > 0) ? usdTwdRate : 32.50;
       const active = stocks.filter(s => (Number(s.shares) || 0) > 0);
       const usTWD = active
@@ -4347,12 +4372,18 @@
       const twTWD = active
         .filter(d => getCurrency(d) === 'TWD')
         .reduce((s, d) => s + ((Number(d.shares) || 0) * (Number(d.price) || 0)), 0);
+      if (scope === 'US') return usTWD;
+      if (scope === 'TW') return twTWD;
       return usTWD + twTWD;
     }
 
-    function getUnusedCashTWD() {
+    function getUnusedCashTWD(scope = 'ALL') {
       const safeFx = (Number.isFinite(usdTwdRate) && usdTwdRate > 0) ? usdTwdRate : 32.50;
-      return (Number(unusedCash.twd) || 0) + (Number(unusedCash.usd) || 0) * safeFx;
+      const twCash = Number(unusedCash.twd) || 0;
+      const usCash = (Number(unusedCash.usd) || 0) * safeFx;
+      if (scope === 'US') return usCash;
+      if (scope === 'TW') return twCash;
+      return twCash + usCash;
     }
 
     function getFlowTWD(cf) {
@@ -4373,7 +4404,6 @@
 
     // Solve XIRR using Newton-Raphson with robust Bisection fallback
     function computeXIRR(entries) {
-      // entries: [{ amount: number, timeMs: number }] where deposits < 0, withdrawals & terminal > 0
       if (!entries || entries.length < 2) return null;
       const hasNeg = entries.some(e => e.amount < 0);
       const hasPos = entries.some(e => e.amount > 0);
@@ -4404,7 +4434,6 @@
         return sum;
       };
 
-      // 1) Try Newton-Raphson from a few initial guesses
       for (const init of [0.1, 0.0, 0.3, -0.2]) {
         let r = init;
         for (let i = 0; i < 60; i++) {
@@ -4419,7 +4448,6 @@
         }
       }
 
-      // 2) Fallback: scan bracket & bisect
       const grid = [-0.99, -0.9, -0.7, -0.5, -0.3, -0.1, 0, 0.1, 0.25, 0.5, 1, 2, 5, 10, 50, 200];
       let lo = null, hi = null;
       let prevR = grid[0], prevF = npv(prevR);
@@ -4482,6 +4510,29 @@
       }
     }
 
+    function updateXirrScopeUI() {
+      document.querySelectorAll('.xm-scope-btn').forEach(btn => {
+        const active = btn.dataset.scope === xirrScope;
+        btn.className = active
+          ? 'xm-scope-btn px-3 py-1 rounded-md bg-white text-slate-900 shadow-2xs transition'
+          : 'xm-scope-btn px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+      });
+      const noteMap = {
+        ALL: '目前統計：台股 + 美股合計',
+        US: '目前統計：僅美股持股 + 美金閒置現金',
+        TW: '目前統計：僅台股持股 + 台幣閒置現金'
+      };
+      const titleMap = {
+        ALL: '年化報酬 (全部)',
+        US: '年化報酬 (美股)',
+        TW: '年化報酬 (台股)'
+      };
+      document.getElementById('xm-scope-note').textContent = noteMap[xirrScope];
+      document.getElementById('xm-xirr-title').textContent = titleMap[xirrScope];
+      document.getElementById('xm-cash-twd-wrap').classList.toggle('hidden', xirrScope === 'US');
+      document.getElementById('xm-cash-usd-wrap').classList.toggle('hidden', xirrScope === 'TW');
+    }
+
     function resetCashFlowForm() {
       editingCashFlowId = null;
       document.getElementById('xm-form-title').textContent = '➕ 新增資金進出紀錄（注入 / 移除）';
@@ -4491,14 +4542,17 @@
       document.getElementById('xm-cf-note').value = '';
       document.getElementById('xm-cf-date').value = getLocalDateStr();
       document.getElementById('xm-cf-type').value = 'deposit';
-      document.getElementById('xm-cf-currency').value = 'TWD';
+      const defaultMkt = xirrScope === 'TW' ? 'TW' : 'US';
+      document.getElementById('xm-cf-market').value = defaultMkt;
+      document.getElementById('xm-cf-currency').value = defaultMkt === 'US' ? 'USD' : 'TWD';
       syncCfCurrencyFxField();
     }
 
     function renderXirrModal() {
+      updateXirrScopeUI();
       syncCashInputsPrivacy();
-      const stockTWD = getCurrentPortfolioTWD();
-      const cashTWD = getUnusedCashTWD();
+      const stockTWD = getCurrentPortfolioTWD(xirrScope);
+      const cashTWD = getUnusedCashTWD(xirrScope);
       const totalAssetsTWD = stockTWD + cashTWD;
       const cashPct = totalAssetsTWD > 0 ? ((cashTWD / totalAssetsTWD) * 100).toFixed(1) : '0.0';
       const fmtTWD = (v) => 'NT$' + Math.round(v || 0).toLocaleString('zh-TW');
@@ -4516,13 +4570,17 @@
       const dateInp = document.getElementById('xm-cf-date');
       if (dateInp) dateInp.max = todayStr;
 
+      const scopedFlows = xirrScope === 'ALL'
+        ? cashFlows
+        : cashFlows.filter(cf => getFlowMarket(cf) === xirrScope);
+
       let totalDepositTWD = 0;
       let totalWithdrawTWD = 0;
       let hasFutureFlow = false;
       const xirrEntries = [];
       let earliestMs = null;
 
-      for (const cf of cashFlows) {
+      for (const cf of scopedFlows) {
         const tMs = parseLocalYMD(cf.date);
         const twd = getFlowTWD(cf);
         if (!tMs || twd <= 0) continue;
@@ -4551,16 +4609,16 @@
 
       const xirrRate = computeXIRR(xirrEntries);
 
-      // Update KPI cards
       const xirrEl = document.getElementById('xm-xirr-val');
       const durEl = document.getElementById('xm-duration-note');
       const hintEl = document.getElementById('xm-hint-banner');
+      const scopeName = xirrScope === 'US' ? '美股' : (xirrScope === 'TW' ? '台股' : '全部');
 
-      if (cashFlows.length === 0) {
+      if (scopedFlows.length === 0) {
         xirrEl.textContent = '—';
         xirrEl.className = 'mt-1 text-lg sm:text-xl font-extrabold text-slate-900';
-        durEl.textContent = '請先新增至少一筆投入紀錄';
-        hintEl.textContent = '提示：請在下方輸入最早的「初始本金」與歷次「注入／移除資金」日期與金額，系統會自動加上目前股票總市值與未使用現金計算 XIRR 年化報酬。';
+        durEl.textContent = `尚無${scopeName}資金紀錄`;
+        hintEl.textContent = `提示：請在下方新增「${scopeName}」的初始投入與歷次資金進出紀錄，系統會自動加上目前${scopeName}市值與未使用現金計算 XIRR 年化報酬。`;
         hintEl.classList.remove('hidden');
       } else if (daysHeld < 1) {
         xirrEl.textContent = '—';
@@ -4605,7 +4663,7 @@
 
       const pnlEl = document.getElementById('xm-total-pnl');
       const roiEl = document.getElementById('xm-total-roi');
-      if (cashFlows.length === 0) {
+      if (scopedFlows.length === 0) {
         pnlEl.textContent = '—';
         pnlEl.className = 'notranslate mt-1 text-sm sm:text-base font-bold text-slate-900';
         roiEl.textContent = '總報酬率 —';
@@ -4620,13 +4678,14 @@
       }
 
       // Render Ledger Table
-      document.getElementById('xm-cf-count').textContent = cashFlows.length;
+      document.getElementById('xm-cf-count').textContent = scopedFlows.length;
       const tbody = document.getElementById('xm-cf-tbody');
-      if (cashFlows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="px-3 py-6 text-center text-slate-400">尚未建立任何資金進出紀錄</td></tr>';
+      if (scopedFlows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-3 py-6 text-center text-slate-400">尚未建立任何${scopeName}資金進出紀錄</td></tr>`;
       } else {
-        const sorted = [...cashFlows].sort((a, b) => b.date.localeCompare(a.date));
+        const sorted = [...scopedFlows].sort((a, b) => b.date.localeCompare(a.date));
         tbody.innerHTML = sorted.map(cf => {
+          const mkt = getFlowMarket(cf);
           const isW = cf.type === 'withdraw';
           const twd = getFlowTWD(cf);
           const origStr = cf.currency === 'USD'
@@ -4637,13 +4696,16 @@
             <tr class="${isEditing ? 'bg-blue-50/70' : 'hover:bg-slate-50/80'}">
               <td class="px-3 py-2 font-medium text-slate-700 whitespace-nowrap">${escapeHtml(cf.date)}</td>
               <td class="px-3 py-2 whitespace-nowrap">
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isW ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-blue-50 text-blue-700 border border-blue-200'}">
-                  ${isW ? '移除資金' : '注入資金'}
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold mr-1 ${mkt === 'US' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-teal-50 text-teal-700 border border-teal-200'}">
+                  ${mkt === 'US' ? '美股' : '台股'}
+                </span>
+                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${isW ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-blue-50 text-blue-700 border border-blue-200'}">
+                  ${isW ? '移除' : '注入'}
                 </span>
               </td>
               <td class="px-3 py-2 text-right font-semibold text-slate-800 whitespace-nowrap">${hideAmounts ? '••••••' : origStr}</td>
               <td class="px-3 py-2 text-right font-medium text-slate-600 whitespace-nowrap">${hideAmounts ? '••••••' : fmtTWD(twd)}</td>
-              <td class="px-3 py-2 text-slate-500 max-w-[140px] truncate">${escapeHtml(cf.note || '')}</td>
+              <td class="px-3 py-2 text-slate-500 max-w-[130px] truncate">${escapeHtml(cf.note || '')}</td>
               <td class="px-2 py-2 text-center whitespace-nowrap">
                 <button type="button" data-edit-cf="${escapeHtml(cf.id)}" class="xm-edit-btn text-slate-400 hover:text-blue-600 px-1 py-0.5 rounded text-xs font-bold" title="編輯此筆紀錄">✎</button>
                 <button type="button" data-del-cf="${escapeHtml(cf.id)}" class="xm-del-btn text-slate-400 hover:text-rose-600 px-1 py-0.5 rounded text-xs font-bold" title="刪除此筆紀錄">✕</button>
@@ -4661,6 +4723,7 @@
             document.getElementById('xm-cf-submit').textContent = '儲存修改';
             document.getElementById('xm-cf-cancel-edit').classList.remove('hidden');
             document.getElementById('xm-cf-date').value = cf.date;
+            document.getElementById('xm-cf-market').value = getFlowMarket(cf);
             document.getElementById('xm-cf-type').value = cf.type || 'deposit';
             document.getElementById('xm-cf-currency').value = cf.currency || 'TWD';
             syncCfCurrencyFxField();
@@ -4684,6 +4747,19 @@
         });
       }
     }
+
+    document.querySelectorAll('.xm-scope-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        xirrScope = btn.dataset.scope || 'ALL';
+        if (!editingCashFlowId) {
+          const defaultMkt = xirrScope === 'TW' ? 'TW' : 'US';
+          document.getElementById('xm-cf-market').value = defaultMkt;
+          document.getElementById('xm-cf-currency').value = defaultMkt === 'US' ? 'USD' : 'TWD';
+          syncCfCurrencyFxField();
+        }
+        renderXirrModal();
+      });
+    });
 
     document.getElementById('btn-xirr').addEventListener('click', () => {
       document.getElementById('xm-cash-twd').value = unusedCash.twd || '';
@@ -4714,12 +4790,15 @@
 
     document.getElementById('xm-quick-init').addEventListener('click', () => {
       resetCashFlowForm();
-      const totalNow = Math.round(getCurrentPortfolioTWD() + getUnusedCashTWD());
+      const targetScope = xirrScope === 'TW' ? 'TW' : (xirrScope === 'US' ? 'US' : 'ALL');
+      const totalNow = Math.round(getCurrentPortfolioTWD(targetScope) + getUnusedCashTWD(targetScope));
+      const mkt = targetScope === 'TW' ? 'TW' : 'US';
+      document.getElementById('xm-cf-market').value = mkt;
       document.getElementById('xm-cf-type').value = 'deposit';
       document.getElementById('xm-cf-currency').value = 'TWD';
       syncCfCurrencyFxField();
       document.getElementById('xm-cf-amount').value = totalNow;
-      document.getElementById('xm-cf-note').value = '初始投資本金';
+      document.getElementById('xm-cf-note').value = targetScope === 'TW' ? '台股初始本金' : (targetScope === 'US' ? '美股初始本金' : '初始投資本金');
       const d = new Date();
       d.setFullYear(d.getFullYear() - 1);
       const y = d.getFullYear();
@@ -4732,6 +4811,7 @@
     document.getElementById('xm-flow-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const date = document.getElementById('xm-cf-date').value;
+      const market = document.getElementById('xm-cf-market').value === 'TW' ? 'TW' : 'US';
       const type = document.getElementById('xm-cf-type').value;
       const currency = document.getElementById('xm-cf-currency').value;
       const amount = parseFloat(document.getElementById('xm-cf-amount').value);
@@ -4755,6 +4835,7 @@
           cashFlows[idx] = {
             ...cashFlows[idx],
             date,
+            market,
             type,
             currency,
             amount,
@@ -4771,6 +4852,7 @@
         cashFlows.push({
           id: 'cf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           date,
+          market,
           type,
           currency,
           amount,
@@ -4786,10 +4868,10 @@
     });
 
     document.getElementById('xm-export-csv').addEventListener('click', () => {
-      const header = 'Date,Type,Currency,Amount,FX_Rate,Amount_TWD,Note';
+      const header = 'Date,Market,Type,Currency,Amount,FX_Rate,Amount_TWD,Note';
       const lines = [...cashFlows]
         .sort((a, b) => a.date.localeCompare(b.date))
-        .map(c => `${c.date},${c.type},${c.currency || 'TWD'},${c.amount},${c.fxRate || 1},${getFlowTWD(c)},"${String(c.note || '').replace(/"/g, '""')}"`);
+        .map(c => `${c.date},${getFlowMarket(c)},${c.type},${c.currency || 'TWD'},${c.amount},${c.fxRate || 1},${getFlowTWD(c)},"${String(c.note || '').replace(/"/g, '""')}"`);
       const csv = '\uFEFF' + [header, ...lines].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
