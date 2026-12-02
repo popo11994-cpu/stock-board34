@@ -1480,6 +1480,7 @@
       };
 
       const idx = assetHistory.findIndex(r => r.date === today);
+      let isNewDate = false;
       if (idx >= 0) {
         const prev = assetHistory[idx];
         if (!manual && prev.totalTWD === entry.totalTWD && prev.fx === entry.fx && prev.leverage === entry.leverage) {
@@ -1489,15 +1490,16 @@
       } else {
         assetHistory.push(entry);
         assetHistory.sort((a, b) => a.date.localeCompare(b.date));
+        isNewDate = true;
       }
 
       safeSetStorage(STORAGE_KEY_HISTORY, JSON.stringify(assetHistory));
       if (manual) {
         showToast(`已記錄 ${today} 總資產快照：NT$${totalTWD.toLocaleString('zh-TW')}`);
-        if (gistToken && gistId) {
-          if (gistPushTimer) clearTimeout(gistPushTimer);
-          gistPushTimer = setTimeout(() => pushToGist(false), 600);
-        }
+      }
+      if ((manual || isNewDate) && gistToken && gistId) {
+        if (gistPushTimer) clearTimeout(gistPushTimer);
+        gistPushTimer = setTimeout(() => pushToGist(false), 1200);
       }
     }
 
@@ -1718,6 +1720,7 @@
       if (hmSearchInput) hmSearchInput.value = '';
       renderHistoryModal();
       historyModal.classList.remove('hidden');
+      if (gistToken && gistId) pullFromGist(false);
     });
     document.getElementById('hm-close').addEventListener('click', () => historyModal.classList.add('hidden'));
     document.getElementById('hm-done').addEventListener('click', () => historyModal.classList.add('hidden'));
@@ -2244,11 +2247,22 @@
       };
     }
 
+    function mergeAssetHistoryUnion(olderArr, newerArr) {
+      const byDate = new Map();
+      (Array.isArray(olderArr) ? olderArr : []).forEach(r => {
+        if (r && r.date) byDate.set(r.date, r);
+      });
+      (Array.isArray(newerArr) ? newerArr : []).forEach(r => {
+        if (r && r.date) byDate.set(r.date, r);
+      });
+      return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+    }
+
     async function pushToGist(showSuccessToast = false) {
       if (!gistToken) return null;
-      const payloadStr = JSON.stringify(buildSyncPayload(), null, 2);
       try {
         if (!gistId) {
+          const payloadStr = JSON.stringify(buildSyncPayload(), null, 2);
           const res = await fetch('https://api.github.com/gists', {
             method: 'POST',
             headers: {
@@ -2275,6 +2289,29 @@
             }
           }
         } else {
+          // Pre-merge remote assetHistory before PATCH so an older device NEVER erases another device's days
+          try {
+            const preRes = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
+              cache: 'no-store',
+              headers: {
+                'Accept': 'application/vnd.github+json',
+                'Authorization': `Bearer ${gistToken}`
+              }
+            });
+            if (preRes.ok) {
+              const preData = await preRes.json();
+              const preFile = preData && preData.files && preData.files[GIST_FILENAME];
+              if (preFile && preFile.content) {
+                const preParsed = JSON.parse(preFile.content);
+                if (Array.isArray(preParsed.assetHistory) && preParsed.assetHistory.length > 0) {
+                  assetHistory = mergeAssetHistoryUnion(preParsed.assetHistory, assetHistory);
+                  safeSetStorage(STORAGE_KEY_HISTORY, JSON.stringify(assetHistory));
+                }
+              }
+            }
+          } catch (e) {}
+
+          const payloadStr = JSON.stringify(buildSyncPayload(), null, 2);
           const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
             method: 'PATCH',
             headers: {
@@ -2287,7 +2324,7 @@
             })
           });
           if (res.ok) {
-            if (showSuccessToast) showToast('已將最新持股上傳至雲端 Gist');
+            if (showSuccessToast) showToast('已將最新持股與資產紀錄上傳至雲端 Gist');
             return true;
           }
         }
@@ -2311,18 +2348,20 @@
           const file = data && data.files && data.files[GIST_FILENAME];
           if (file && file.content) {
             const parsed = JSON.parse(file.content);
+            let historyMerged = false;
+
+            // ALWAYS union-merge assetHistory regardless of updatedAt timestamp so missing days are always recovered
+            if (Array.isArray(parsed.assetHistory) && parsed.assetHistory.length > 0) {
+              const prevCount = assetHistory.length;
+              assetHistory = mergeAssetHistoryUnion(assetHistory, parsed.assetHistory);
+              safeSetStorage(STORAGE_KEY_HISTORY, JSON.stringify(assetHistory));
+              if (assetHistory.length > prevCount) historyMerged = true;
+            }
+
             if (parsed && Array.isArray(parsed.stocks) && parsed.stocks.length > 0) {
               const remoteTs = Number(parsed.updatedAt) || 0;
               if (forceOverwrite || remoteTs > localPortfolioTs) {
                 stocks = parsed.stocks;
-                if (Array.isArray(parsed.assetHistory)) {
-                  const byDate = new Map();
-                  [...assetHistory, ...parsed.assetHistory].forEach(r => {
-                    if (r && r.date) byDate.set(r.date, r);
-                  });
-                  assetHistory = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
-                  safeSetStorage(STORAGE_KEY_HISTORY, JSON.stringify(assetHistory));
-                }
                 if (Array.isArray(parsed.cashFlows)) {
                   cashFlows = parsed.cashFlows;
                   safeSetStorage(STORAGE_KEY_CASHFLOWS, JSON.stringify(cashFlows));
@@ -2340,9 +2379,16 @@
                 renderTreemap();
                 syncNewsWithHoldings();
                 if (!manageModal.classList.contains('hidden')) renderManageTable();
-                showToast('已從雲端 Gist 同步最新持股配置');
+                if (!historyModal.classList.contains('hidden')) renderHistoryModal();
+                showToast('已從雲端 Gist 同步最新持股與資產紀錄');
                 return true;
               }
+            }
+
+            if (historyMerged) {
+              if (!historyModal.classList.contains('hidden')) renderHistoryModal();
+              showToast('已從雲端補齊遺漏的每日資產紀錄');
+              return true;
             }
           }
         }
