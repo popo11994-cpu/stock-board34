@@ -63,8 +63,47 @@
     body.dark-mode .mf-btn.bg-white,
     body.dark-mode .vm-btn.bg-white,
     body.dark-mode .hm-mode-btn.bg-white,
-    body.dark-mode .xm-scope-btn.bg-white { background-color: #334155 !important; color: #ffffff !important; }
+    body.dark-mode .xm-scope-btn.bg-white,
+    body.dark-mode .wl-scope-btn.bg-white { background-color: #334155 !important; color: #ffffff !important; }
     body.dark-mode #btn-xirr { background-color: rgba(16, 185, 129, 0.16) !important; border-color: rgba(16, 185, 129, 0.4) !important; color: #6ee7b7 !important; }
+    body.dark-mode #btn-watchlist { background-color: rgba(99, 102, 241, 0.18) !important; border-color: rgba(129, 140, 248, 0.4) !important; color: #a5b4fc !important; }
+    /* Weighted Change Trend Tier Badges (6 colorful associative icons + flat) */
+    .trend-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    @media (min-width: 640px) {
+      .trend-badge { width: 40px; height: 40px; border-radius: 11px; }
+    }
+    .trend-badge svg {
+      width: 28px;
+      height: 28px;
+      display: block;
+      filter: drop-shadow(0 1.5px 2px rgba(15, 23, 42, 0.16));
+    }
+    @media (min-width: 640px) {
+      .trend-badge svg { width: 34px; height: 34px; }
+    }
+    .trend-badge--flat { background: #f1f5f9; }
+    .trend-badge--g1 { background: rgba(16, 185, 129, 0.10); }
+    .trend-badge--g2 { background: rgba(249, 115, 22, 0.12); }
+    .trend-badge--g3 { background: rgba(16, 185, 129, 0.16); box-shadow: 0 0 0 1.5px rgba(16, 185, 129, 0.32); }
+    .trend-badge--r1 { background: rgba(56, 189, 248, 0.12); }
+    .trend-badge--r2 { background: rgba(250, 204, 21, 0.16); }
+    .trend-badge--r3 { background: rgba(244, 63, 94, 0.15); box-shadow: 0 0 0 1.5px rgba(244, 63, 94, 0.32); }
+    body.dark-mode .trend-badge--flat { background: #1e293b; }
+    body.dark-mode .trend-badge--g1 { background: rgba(16, 185, 129, 0.18); }
+    body.dark-mode .trend-badge--g2 { background: rgba(251, 146, 60, 0.20); }
+    body.dark-mode .trend-badge--g3 { background: rgba(16, 185, 129, 0.24); box-shadow: 0 0 0 1.5px rgba(52, 211, 153, 0.42); }
+    body.dark-mode .trend-badge--r1 { background: rgba(56, 189, 248, 0.18); }
+    body.dark-mode .trend-badge--r2 { background: rgba(250, 204, 21, 0.22); }
+    body.dark-mode .trend-badge--r3 { background: rgba(244, 63, 94, 0.24); box-shadow: 0 0 0 1.5px rgba(251, 113, 133, 0.42); }
   </style>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden">
@@ -192,18 +231,22 @@
           <button type="button" data-mf="TWD" class="mf-btn px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition text-center">只看台股</button>
         </div>
 
-        <div class="grid grid-cols-3 sm:flex sm:items-center gap-1.5 w-full sm:w-auto">
+        <div class="grid grid-cols-4 sm:flex sm:items-center gap-1.5 w-full sm:w-auto">
           <button id="btn-allocation" type="button"
-            class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition text-center whitespace-nowrap">
+            class="px-1.5 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition text-center whitespace-nowrap">
             佔比查詢
           </button>
           <button id="btn-history" type="button"
-            class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition text-center whitespace-nowrap">
+            class="px-1.5 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition text-center whitespace-nowrap">
             資產紀錄
           </button>
           <button id="btn-xirr" type="button"
-            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition text-center whitespace-nowrap">
+            class="px-1.5 sm:px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition text-center whitespace-nowrap">
             年化報酬
+          </button>
+          <button id="btn-watchlist" type="button"
+            class="px-1.5 sm:px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition text-center whitespace-nowrap inline-flex items-center justify-center gap-1">
+            <span>觀察名單</span><span id="watchlist-count-badge" class="hidden px-1 py-0 rounded-full bg-indigo-600 text-white text-[10px] font-bold leading-4"></span>
           </button>
         </div>
       </div>
@@ -233,9 +276,12 @@
           <span class="text-xs sm:text-sm font-medium text-slate-500 shrink-0">加權漲跌</span>
           <span class="text-[11px] text-slate-500 whitespace-nowrap bg-slate-100 px-1.5 py-0.5 rounded font-medium"><strong id="stat-updown" class="text-slate-800">0漲 21跌</strong></span>
         </div>
-        <div class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <strong id="stat-avg" class="text-base sm:text-lg font-extrabold">-3.24%</strong>
-          <span id="stat-day-pnl" class="text-xs sm:text-sm font-semibold whitespace-nowrap">NT$0</span>
+        <div class="mt-1 flex items-center justify-between gap-2">
+          <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
+            <strong id="stat-avg" class="text-base sm:text-lg font-extrabold">-3.24%</strong>
+            <span id="stat-day-pnl" class="text-xs sm:text-sm font-semibold whitespace-nowrap">NT$0</span>
+          </div>
+          <span id="stat-trend-icon" class="trend-badge trend-badge--flat" title="平盤 (0.00%)" aria-label="平盤"></span>
         </div>
       </div>
 
@@ -1149,6 +1195,94 @@
     </div>
   </div>
 
+  <!-- Modal: Watchlist (未持股觀察名單) -->
+  <div id="watchlist-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-1.5">
+            <span>👀 觀察名單</span>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">未持股追蹤</span>
+          </h2>
+          <p class="text-[11px] text-slate-500 mt-0.5">追蹤關注的美股／台股即時報價與目標買進價，不計入持股總市值與損益</p>
+        </div>
+        <button id="btn-close-watchlist" type="button" class="text-slate-400 hover:text-slate-700 text-xl leading-none p-1 shrink-0">&times;</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+        <!-- Quick Add Form -->
+        <form id="wl-add-form" class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+          <div class="grid grid-cols-2 sm:grid-cols-12 gap-2">
+            <div class="col-span-1 sm:col-span-3">
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">股票代號 *</label>
+              <input id="wl-input-symbol" type="text" required placeholder="如 AVGO / 2330"
+                class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="col-span-1 sm:col-span-3">
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">市場別</label>
+              <select id="wl-input-currency"
+                class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="AUTO">自動判斷</option>
+                <option value="USD">美股 (USD)</option>
+                <option value="TWD">台股 (TWD)</option>
+              </select>
+            </div>
+            <div class="col-span-1 sm:col-span-3">
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">目標買進價 (選填)</label>
+              <input id="wl-input-target" type="number" step="any" min="0" placeholder="如 180"
+                class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="col-span-1 sm:col-span-3 flex items-end">
+              <button type="submit"
+                class="w-full px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition whitespace-nowrap">
+                + 加入觀察
+              </button>
+            </div>
+          </div>
+          <div>
+            <input id="wl-input-note" type="text" maxlength="80" placeholder="觀察備註 (選填，例如：等財報後回檔分批建倉)"
+              class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </form>
+
+        <!-- Filter, Sort & Refresh Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex bg-slate-100 p-0.5 rounded-lg text-xs font-semibold">
+            <button type="button" data-wl-scope="ALL" class="wl-scope-btn px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-2xs transition">全部</button>
+            <button type="button" data-wl-scope="USD" class="wl-scope-btn px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">美股</button>
+            <button type="button" data-wl-scope="TWD" class="wl-scope-btn px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">台股</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <select id="wl-sort-select" class="px-2 py-1 text-xs border border-slate-200 rounded-lg bg-white text-slate-700 font-medium">
+              <option value="added">加入順序</option>
+              <option value="pct_desc">漲幅 高→低</option>
+              <option value="pct_asc">跌幅 深→淺</option>
+              <option value="target">最接近目標價</option>
+            </select>
+            <button id="btn-wl-refresh" type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition whitespace-nowrap">
+              <svg id="wl-refresh-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+              </svg>
+              <span>更新報價</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Summary Strip -->
+        <div id="wl-summary" class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-1">
+          <span id="wl-summary-text">目前 0 檔觀察中</span>
+          <span id="wl-updated-text" class="text-[11px] text-slate-400"></span>
+        </div>
+
+        <!-- Watchlist Items -->
+        <div id="wl-list" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
   <script>
     // Default 21 tickers with exact share counts & market values from user screenshot
     const DEFAULT_STOCKS = [
@@ -1536,6 +1670,57 @@
       const isUp = weightedPct >= 0;
       const green = usColorMode ? isUp : !isUp;
       avgEl.className = `text-base sm:text-lg font-extrabold ${green ? 'text-emerald-600' : 'text-rose-600'}`;
+
+      const trendIconEl = document.getElementById('stat-trend-icon');
+      if (trendIconEl) {
+        const absPct = Math.abs(weightedPct);
+        const colorKey = green ? 'g' : 'r';
+        let badgeClass = 'trend-badge trend-badge--flat';
+        let label = '平盤 (0.00%)';
+        let svg = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="10" x2="16" y2="10"/></svg>';
+
+        if (absPct >= 0.005) {
+          if (weightedPct > 0) {
+            if (absPct >= 5) {
+              // 大漲 (5%以上): 彩色火箭升空
+              badgeClass = `trend-badge trend-badge--${colorKey}3`;
+              label = '大漲 (5% 以上) 🚀 火箭噴射';
+              svg = '<svg viewBox="0 0 32 32" fill="none"><path d="M7.5 21.5C5 23.2 4.2 27.8 4.2 27.8s4.6-.8 6.3-3.3c.9-1.2.8-2.8-.2-3.7-1-1-2.1-.1-2.8.7z" fill="#f97316"/><path d="M7.8 22.8c-1.3 1-1.8 3.2-1.8 3.2s2.2-.5 3.2-1.8c.5-.6.4-1.4-.1-1.8-.5-.4-1-.1-1.3.4z" fill="#fde047"/><path d="M12.2 15.5H6.2s.8-4.2 3-5.6c2.2-1.4 6.2.2 6.2.2l-3.2 5.4z" fill="#ef4444"/><path d="M16.5 19.8v6s4.2-.8 5.6-3c1.4-2.2-.2-6.2-.2-6.2l-5.4 3.2z" fill="#dc2626"/><path d="M16 20.5l-4.5-4.5a26 26 0 0 1 2.7-5.5C17.4 6 22.4 3.4 28.2 3.4c0 5.8-2.6 10.8-7.1 14a26 26 0 0 1-5.1 3.1z" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2" stroke-linejoin="round"/><path d="M22.2 4.3c2-.6 4-.9 6-.9 0 2-.3 4-.9 6l-5.1-5.1z" fill="#ef4444"/><circle cx="20.2" cy="11.8" r="2.7" fill="#38bdf8" stroke="#0284c7" stroke-width="1.3"/><circle cx="19.5" cy="11.1" r="0.8" fill="#e0f2fe"/></svg>';
+            } else if (absPct >= 2) {
+              // 中漲 (2-5%): 彩色火焰燃燒
+              badgeClass = `trend-badge trend-badge--${colorKey}2`;
+              label = '中漲 (2% ~ 5%) 🔥 行情火熱';
+              svg = '<svg viewBox="0 0 32 32" fill="none"><path d="M16.5 3C18.8 7.2 24.5 10.6 24.5 17.5a8.5 8.5 0 0 1-17 0c0-4.2 2.4-7.6 4.8-10.2-.3 2 .4 3.7 1.7 4.7-.5-3.2 1.2-6.3 2.5-9z" fill="#ef4444"/><path d="M16.3 8.5c1.7 3 5.2 5.4 5.2 9.8a5.7 5.7 0 0 1-11.4 0c0-2.8 1.5-5 3.1-6.8-.1 1.3.4 2.4 1.2 3 .1-2.2 1-4.3 1.9-6z" fill="#f97316"/><path d="M16.2 15.2c1.2 1.8 2.8 3.1 2.8 5.4a3.1 3.1 0 0 1-6.2 0c0-1.9 1.6-3.7 3.4-5.4z" fill="#fde047"/></svg>';
+            } else {
+              // 小漲 (0-2%): 彩色晴天太陽
+              badgeClass = `trend-badge trend-badge--${colorKey}1`;
+              label = '小漲 (0% ~ 2%) ☀️ 晴朗微漲';
+              svg = '<svg viewBox="0 0 32 32" fill="none"><g stroke="#f59e0b" stroke-width="2.3" stroke-linecap="round"><line x1="16" y1="2.8" x2="16" y2="6.2"/><line x1="16" y1="25.8" x2="16" y2="29.2"/><line x1="2.8" y1="16" x2="6.2" y2="16"/><line x1="25.8" y1="16" x2="29.2" y2="16"/><line x1="6.7" y1="6.7" x2="9.1" y2="9.1"/><line x1="22.9" y1="22.9" x2="25.3" y2="25.3"/><line x1="25.3" y1="6.7" x2="22.9" y2="9.1"/><line x1="9.1" y1="22.9" x2="6.7" y2="25.3"/></g><circle cx="16" cy="16" r="7.2" fill="#facc15" stroke="#f59e0b" stroke-width="1.4"/><circle cx="13.8" cy="13.6" r="2.2" fill="#fef9c3" opacity="0.85"/></svg>';
+            }
+          } else {
+            if (absPct >= 5) {
+              // 大跌 (-5%以下): 彩色炸彈爆擊
+              badgeClass = `trend-badge trend-badge--${colorKey}3`;
+              label = '大跌 (-5% 以下) 💣 劇烈崩跌';
+              svg = '<svg viewBox="0 0 32 32" fill="none"><path d="M19.5 10.5c1.5-2 3.2-2.6 5.2-1.8" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"/><rect x="15.8" y="9.2" width="4.4" height="3.2" rx="1" transform="rotate(42 18 10.8)" fill="#475569"/><circle cx="13.5" cy="18.8" r="8.8" fill="#1e293b" stroke="#475569" stroke-width="1.1"/><path d="M9.5 15.2a4.6 4.6 0 0 1 3.6-2.2" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/><path d="M25.5 4.2l.9 2.4 2.5-.5-1.5 2.1 1.7 1.9-2.5-.2-.7 2.4-1.2-2.2-2.5.4 1.7-1.9-1.1-2.3 2.3.9.4-3z" fill="#ef4444"/><circle cx="25.6" cy="8.2" r="1.7" fill="#fde047"/></svg>';
+            } else if (absPct >= 2) {
+              // 中跌 (-2% ~ -5%): 彩色雷雨交加 (烏雲+閃電+下雨)
+              badgeClass = `trend-badge trend-badge--${colorKey}2`;
+              label = '中跌 (-2% ~ -5%) ⛈️ 雷雨下挫';
+              svg = '<svg viewBox="0 0 32 32" fill="none"><path d="M8.5 17.2h15a4.2 4.2 0 0 0 .5-8.35A6.2 6.2 0 0 0 11.4 7.3a4.9 4.9 0 0 0-2.9 9.9z" fill="#64748b" stroke="#475569" stroke-width="1.2" stroke-linejoin="round"/><path d="M10.5 17.2h13a3.6 3.6 0 0 0 3.2-2.2c-1.8.8-4.5 1-9.2 1-3.2 0-5.8-.2-7.8-.8a4 4 0 0 0 .8 2z" fill="#475569"/><path d="M9.5 19.6l-1.5 3.6M23.5 19.6l-1.5 3.6M11.6 24.4l-1.2 2.8M22.2 24.4l-1.2 2.8" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/><polygon points="17.8 13.2 12.2 21.4 16.2 21.4 14.4 29.4 21.2 19.4 17.1 19.4 17.8 13.2" fill="#facc15" stroke="#d97706" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+            } else {
+              // 小跌 (0% ~ -2%): 彩色雨雲毛毛雨
+              badgeClass = `trend-badge trend-badge--${colorKey}1`;
+              label = '小跌 (0% ~ -2%) 🌧️ 小幅回檔';
+              svg = '<svg viewBox="0 0 32 32" fill="none"><path d="M9 19.5h14.2a4.6 4.6 0 0 0 .6-9.15A6.6 6.6 0 0 0 11.1 8.8a5.2 5.2 0 0 0-2.1 10.7z" fill="#cbd5e1" stroke="#64748b" stroke-width="1.3" stroke-linejoin="round"/><path d="M11 19.5h12.2a4 4 0 0 0 3.7-2.6c-1.8 1-4.8 1.2-9.5 1.2-3.5 0-6.2-.2-8.2-.9A4.5 4.5 0 0 0 11 19.5z" fill="#94a3b8"/><path d="M11.2 22.5c0 0-1.8 2.4-1.8 3.6a1.8 1.8 0 0 0 3.6 0c0-1.2-1.8-3.6-1.8-3.6z" fill="#38bdf8"/><path d="M16.8 23.2c0 0-1.8 2.4-1.8 3.6a1.8 1.8 0 0 0 3.6 0c0-1.2-1.8-3.6-1.8-3.6z" fill="#0ea5e9"/><path d="M22.2 22.2c0 0-1.6 2.1-1.6 3.2a1.6 1.6 0 0 0 3.2 0c0-1.1-1.6-3.2-1.6-3.2z" fill="#38bdf8"/></svg>';
+            }
+          }
+        }
+        trendIconEl.className = badgeClass;
+        trendIconEl.title = label;
+        trendIconEl.setAttribute('aria-label', label);
+        trendIconEl.innerHTML = svg;
+      }
 
       const upCount = visibleActive.filter(d => (d.pct || 0) > 0).length;
       const downCount = visibleActive.filter(d => (d.pct || 0) < 0).length;
@@ -2341,10 +2526,12 @@
         version: 2,
         updatedAt: localPortfolioTs || Date.now(),
         xirrUpdatedAt: localXirrTs || 0,
+        watchlistUpdatedAt: localWatchlistTs || 0,
         assetHistory: assetHistory,
         cashFlows: cashFlows,
         unusedCash: unusedCash,
         yearlyEndAssets: yearlyEndAssets,
+        watchlist: watchlist,
         stocks: stocks.map(s => ({
           symbol: s.symbol,
           name: s.name,
@@ -2456,6 +2643,7 @@
                   safeSetStorage(STORAGE_KEY_HISTORY, JSON.stringify(assetHistory));
                 }
                 applyRemoteXirrIfNewer(preParsed, false);
+                applyRemoteWatchlistIfNewer(preParsed, false);
               }
             }
           } catch (e) {}
@@ -2507,8 +2695,9 @@
               if (assetHistory.length > prevCount) historyMerged = true;
             }
 
-            // 2) Independently sync XIRR data using dedicated xirrUpdatedAt (never blocked by live quote saves!)
+            // 2) Independently sync XIRR & Watchlist data using dedicated timestamps (never blocked by live quote saves!)
             const xirrSynced = applyRemoteXirrIfNewer(parsed, forceOverwrite);
+            const watchlistSynced = applyRemoteWatchlistIfNewer(parsed, forceOverwrite);
 
             if (parsed && Array.isArray(parsed.stocks) && parsed.stocks.length > 0) {
               const remoteTs = Number(parsed.updatedAt) || 0;
@@ -2522,15 +2711,17 @@
                 if (!manageModal.classList.contains('hidden')) renderManageTable();
                 if (!historyModal.classList.contains('hidden')) renderHistoryModal();
                 if (typeof xirrModal !== 'undefined' && xirrModal && !xirrModal.classList.contains('hidden')) renderXirrModal();
-                showToast('已從雲端 Gist 同步最新持股與年化報酬資料');
+                if (typeof watchlistModal !== 'undefined' && watchlistModal && !watchlistModal.classList.contains('hidden')) renderWatchlistModal();
+                showToast('已從雲端 Gist 同步最新持股、觀察名單與年化報酬資料');
                 return true;
               }
             }
 
-            if (xirrSynced || historyMerged) {
+            if (xirrSynced || historyMerged || watchlistSynced) {
               if (!historyModal.classList.contains('hidden')) renderHistoryModal();
               if (typeof xirrModal !== 'undefined' && xirrModal && !xirrModal.classList.contains('hidden')) renderXirrModal();
-              showToast(xirrSynced ? '已從雲端同步最新年化報酬與資金紀錄' : '已從雲端補齊遺漏的每日資產紀錄');
+              if (typeof watchlistModal !== 'undefined' && watchlistModal && !watchlistModal.classList.contains('hidden')) renderWatchlistModal();
+              showToast(watchlistSynced ? '已從雲端同步最新觀察名單' : (xirrSynced ? '已從雲端同步最新年化報酬與資金紀錄' : '已從雲端補齊遺漏的每日資產紀錄'));
               return true;
             }
           }
@@ -5704,10 +5895,614 @@
       URL.revokeObjectURL(url);
     });
 
+    // 7. Watchlist (未持股觀察名單) with Live Quotes, Target Price Alert, One-Click Buy & Gist Sync
+    const STORAGE_KEY_WATCHLIST = 'tm_watchlist_v1';
+    const STORAGE_KEY_WATCHLIST_TS = 'tm_watchlist_ts_v1';
+    let localWatchlistTs = Number(safeGetStorage(STORAGE_KEY_WATCHLIST_TS)) || 0;
+    let watchlist = (() => {
+      try {
+        const raw = safeGetStorage(STORAGE_KEY_WATCHLIST);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) { return []; }
+    })();
+    let wlScope = 'ALL';
+    let wlSort = 'added';
+    let wlEditingSymbol = null;
+    let wlBuyingSymbol = null;
+    let wlIsFetching = false;
+
+    const watchlistModal = document.getElementById('watchlist-modal');
+    const btnWatchlist = document.getElementById('btn-watchlist');
+    const btnCloseWatchlist = document.getElementById('btn-close-watchlist');
+    const wlBadgeEl = document.getElementById('watchlist-count-badge');
+    const wlAddForm = document.getElementById('wl-add-form');
+    const wlListEl = document.getElementById('wl-list');
+    const wlSummaryText = document.getElementById('wl-summary-text');
+    const wlUpdatedText = document.getElementById('wl-updated-text');
+    const btnWlRefresh = document.getElementById('btn-wl-refresh');
+    const wlRefreshIcon = document.getElementById('wl-refresh-icon');
+    const wlSortSelect = document.getElementById('wl-sort-select');
+
+    function updateWatchlistBadge() {
+      if (!wlBadgeEl) return;
+      if (watchlist.length > 0) {
+        wlBadgeEl.textContent = String(watchlist.length);
+        wlBadgeEl.classList.remove('hidden');
+      } else {
+        wlBadgeEl.classList.add('hidden');
+      }
+    }
+
+    function saveWatchlist(skipCloudPush = false) {
+      localWatchlistTs = Date.now();
+      safeSetStorage(STORAGE_KEY_WATCHLIST, JSON.stringify(watchlist));
+      safeSetStorage(STORAGE_KEY_WATCHLIST_TS, String(localWatchlistTs));
+      updateWatchlistBadge();
+      if (!skipCloudPush && gistToken && gistId) {
+        if (gistPushTimer) clearTimeout(gistPushTimer);
+        gistPushTimer = setTimeout(() => pushToGist(false), 800);
+      }
+    }
+
+    function applyRemoteWatchlistIfNewer(parsed, forceOverwrite = false) {
+      if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.watchlist)) return false;
+      const remoteTs = Number(parsed.watchlistUpdatedAt) || 0;
+      const localEmpty = localWatchlistTs === 0 && watchlist.length === 0;
+      if (forceOverwrite || remoteTs > localWatchlistTs || (localEmpty && parsed.watchlist.length > 0)) {
+        watchlist = parsed.watchlist;
+        localWatchlistTs = remoteTs || Date.now();
+        safeSetStorage(STORAGE_KEY_WATCHLIST, JSON.stringify(watchlist));
+        safeSetStorage(STORAGE_KEY_WATCHLIST_TS, String(localWatchlistTs));
+        updateWatchlistBadge();
+        return true;
+      }
+      return false;
+    }
+
+    function detectWatchlistCurrency(rawSym, explicitCurr) {
+      if (explicitCurr === 'USD' || explicitCurr === 'TWD') return explicitCurr;
+      const s = rawSym.trim().toUpperCase();
+      if (/\.(TW|TWO)$/i.test(s) || /^\d{4,6}[A-Z]?$/.test(s)) return 'TWD';
+      return 'USD';
+    }
+
+    function normalizeWatchlistSymbol(rawSym, curr) {
+      const s = rawSym.trim().toUpperCase();
+      if (curr === 'TWD') return s.replace(/\.(TW|TWO)$/i, '');
+      return s;
+    }
+
+    async function fetchWatchlistQuotes(showDoneToast = false) {
+      if (wlIsFetching || watchlist.length === 0) return;
+      wlIsFetching = true;
+      if (wlRefreshIcon) wlRefreshIcon.classList.add('animate-spin');
+
+      let updatedCount = 0;
+      const usItems = watchlist.filter(w => w.currency !== 'TWD');
+      const twItems = watchlist.filter(w => w.currency === 'TWD');
+
+      // 1) US Watchlist Quotes (Alpaca 23/5 dual-feed -> Finnhub fallback)
+      if (usItems.length > 0) {
+        let usOk = 0;
+        if (activeProvider === 'alpaca' && alpacaKeyId && alpacaSecret) {
+          try {
+            const symbolsCsv = usItems.map(w => encodeURIComponent(w.symbol)).join(',');
+            const session = getUsMarketSession();
+            const headers = {
+              'APCA-API-KEY-ID': alpacaKeyId,
+              'APCA-API-SECRET-KEY': alpacaSecret,
+              'Accept': 'application/json'
+            };
+            const extractSnap = (snap, preferMid) => {
+              if (!snap) return null;
+              const qMid = (snap.latestQuote && snap.latestQuote.bp > 0 && snap.latestQuote.ap > 0)
+                ? Number(((snap.latestQuote.bp + snap.latestQuote.ap) / 2).toFixed(2)) : 0;
+              const qTs = (snap.latestQuote && snap.latestQuote.t) ? Date.parse(snap.latestQuote.t) || 0 : 0;
+              const tP = (snap.latestTrade && typeof snap.latestTrade.p === 'number' && snap.latestTrade.p > 0) ? snap.latestTrade.p : 0;
+              const tTs = (snap.latestTrade && snap.latestTrade.t) ? Date.parse(snap.latestTrade.t) || 0 : 0;
+              let price = 0, ts = 0;
+              if (preferMid && qMid > 0 && qTs >= tTs) { price = qMid; ts = qTs; }
+              else if (tP > 0 && tTs >= qTs) { price = tP; ts = tTs; }
+              else if (qMid > 0) { price = qMid; ts = qTs; }
+              else if (tP > 0) { price = tP; ts = tTs; }
+              if (price <= 0) return null;
+              return { price, ts, prevClose: (snap.prevDailyBar && snap.prevDailyBar.c) || (snap.dailyBar && snap.dailyBar.o) || 0 };
+            };
+
+            let primaryData = null, overnightData = null;
+            if (session.code === 'overnight') {
+              const [ovRes, defRes] = await Promise.all([
+                fetch(`https://data.alpaca.markets/v2/stocks/snapshots?symbols=${symbolsCsv}&feed=overnight`, { headers }).catch(() => null),
+                fetch(`https://data.alpaca.markets/v2/stocks/snapshots?symbols=${symbolsCsv}`, { headers }).catch(() => null)
+              ]);
+              if (ovRes && ovRes.ok) overnightData = await ovRes.json();
+              if (defRes && defRes.ok) primaryData = await defRes.json();
+            } else if (session.code === 'maintenance') {
+              let res = await fetch(`https://data.alpaca.markets/v2/stocks/snapshots?symbols=${symbolsCsv}&feed=overnight`, { headers }).catch(() => null);
+              if (!res || (!res.ok && res.status !== 401 && res.status !== 429)) {
+                res = await fetch(`https://data.alpaca.markets/v2/stocks/snapshots?symbols=${symbolsCsv}`, { headers }).catch(() => null);
+              }
+              if (res && res.ok) overnightData = await res.json();
+            } else {
+              const res = await fetch(`https://data.alpaca.markets/v2/stocks/snapshots?symbols=${symbolsCsv}`, { headers }).catch(() => null);
+              if (res && res.ok) primaryData = await res.json();
+            }
+
+            if (primaryData || overnightData) {
+              for (const item of usItems) {
+                const pPt = extractSnap(primaryData && primaryData[item.symbol], false);
+                const oPt = extractSnap(overnightData && overnightData[item.symbol], true);
+                const best = (pPt && oPt) ? (oPt.ts >= pPt.ts ? oPt : pPt) : (oPt || pPt);
+                if (best && best.price > 0) {
+                  const prevClose = (pPt && pPt.prevClose) || best.prevClose || item.pc || best.price;
+                  const chg = best.price - prevClose;
+                  const pct = prevClose > 0 ? (chg / prevClose) * 100 : 0;
+                  item.price = best.price;
+                  item.change = Number(chg.toFixed(2));
+                  item.pct = Number(pct.toFixed(2));
+                  item.pc = prevClose;
+                  item.isLivePrice = true;
+                  usOk++;
+                  updatedCount++;
+                }
+              }
+            }
+          } catch (e) {}
+        }
+        if (usOk === 0 && apiKey) {
+          for (let i = 0; i < usItems.length; i++) {
+            const item = usItems[i];
+            try {
+              const res = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(item.symbol)}&token=${encodeURIComponent(apiKey)}`);
+              if (res.ok) {
+                const data = await res.json();
+                if (data && typeof data.c === 'number' && data.c > 0) {
+                  item.price = data.c;
+                  item.change = typeof data.d === 'number' ? Number(data.d.toFixed(2)) : item.change;
+                  item.pct = typeof data.dp === 'number' ? Number(data.dp.toFixed(2)) : item.pct;
+                  item.pc = data.pc || item.pc;
+                  item.isLivePrice = true;
+                  updatedCount++;
+                }
+              }
+            } catch (e) {}
+            if (i < usItems.length - 1) await new Promise(r => setTimeout(r, 65));
+          }
+        }
+      }
+
+      // 2) TW Watchlist Quotes (Fugle intraday -> TWSE OpenAPI fallback)
+      if (twItems.length > 0) {
+        let twOk = 0;
+        if (fugleKey) {
+          for (let i = 0; i < twItems.length; i++) {
+            const item = twItems[i];
+            const code = item.symbol.replace(/\.(TW|TWO)$/i, '').trim();
+            try {
+              const res = await fetch(`https://api.fugle.tw/marketdata/v1.0/stock/intraday/quote/${encodeURIComponent(code)}`, {
+                headers: { 'X-API-KEY': fugleKey, 'Accept': 'application/json' }
+              });
+              if (res.ok) {
+                const data = await res.json();
+                const latest = data && (data.lastPrice || data.closePrice || data.previousClose);
+                if (typeof latest === 'number' && latest > 0) {
+                  item.price = latest;
+                  item.change = typeof data.change === 'number' ? Number(data.change.toFixed(2)) : item.change;
+                  item.pct = typeof data.changePercent === 'number' ? Number(data.changePercent.toFixed(2)) : item.pct;
+                  item.pc = data.previousClose || item.pc;
+                  if (data.name && !item.name) item.name = data.name;
+                  item.isLivePrice = true;
+                  twOk++;
+                  updatedCount++;
+                }
+              }
+            } catch (e) {}
+            if (i < twItems.length - 1) await new Promise(r => setTimeout(r, 60));
+          }
+        }
+        if (twOk < twItems.length) {
+          try {
+            const res = await fetch('https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL');
+            if (res.ok) {
+              const rows = await res.json();
+              if (Array.isArray(rows)) {
+                const map = new Map(rows.map(r => [String(r.Code || '').trim(), r]));
+                for (const item of twItems) {
+                  if (item.isLivePrice && twOk > 0) continue;
+                  const code = item.symbol.replace(/\.(TW|TWO)$/i, '').trim();
+                  const row = map.get(code);
+                  if (row) {
+                    const closeP = parseFloat(String(row.ClosingPrice || '').replace(/,/g, ''));
+                    const chg = parseFloat(String(row.Change || '').replace(/,/g, '')) || 0;
+                    if (!isNaN(closeP) && closeP > 0) {
+                      const prev = closeP - chg;
+                      item.price = closeP;
+                      item.change = Number(chg.toFixed(2));
+                      item.pct = prev > 0 ? Number(((chg / prev) * 100).toFixed(2)) : 0;
+                      item.pc = prev;
+                      if (row.Name && !item.name) item.name = row.Name;
+                      item.isLivePrice = true;
+                      updatedCount++;
+                    }
+                  }
+                }
+              }
+            }
+          } catch (e) {}
+        }
+      }
+
+      wlIsFetching = false;
+      if (wlRefreshIcon) wlRefreshIcon.classList.remove('animate-spin');
+
+      if (updatedCount > 0) {
+        safeSetStorage(STORAGE_KEY_WATCHLIST, JSON.stringify(watchlist));
+        if (wlUpdatedText) {
+          wlUpdatedText.textContent = `報價更新 ${new Date().toLocaleTimeString('zh-TW', { hour12: false })}`;
+        }
+        if (showDoneToast) showToast(`已更新 ${updatedCount} 檔觀察名單報價`);
+      } else if (showDoneToast) {
+        showToast('未能取得新報價，請確認 API 金鑰或股票代號');
+      }
+      renderWatchlistModal();
+    }
+
+    function renderWatchlistModal() {
+      if (!wlListEl) return;
+      updateWatchlistBadge();
+
+      // Update scope tabs style
+      document.querySelectorAll('.wl-scope-btn').forEach(btn => {
+        const active = btn.getAttribute('data-wl-scope') === wlScope;
+        btn.className = active
+          ? 'wl-scope-btn px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-2xs transition'
+          : 'wl-scope-btn px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+      });
+
+      const usCount = watchlist.filter(w => w.currency !== 'TWD').length;
+      const twCount = watchlist.filter(w => w.currency === 'TWD').length;
+      const hitCount = watchlist.filter(w => w.targetPrice > 0 && w.price > 0 && w.price <= w.targetPrice).length;
+      if (wlSummaryText) {
+        wlSummaryText.innerHTML = `共 <strong class="text-slate-800">${watchlist.length}</strong> 檔（美股 ${usCount} / 台股 ${twCount}）` +
+          (hitCount > 0 ? ` <span class="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">🎯 ${hitCount} 檔已達目標價</span>` : '');
+      }
+
+      let filtered = watchlist.filter(w => wlScope === 'ALL' || w.currency === wlScope);
+      if (wlSort === 'pct_desc') {
+        filtered = [...filtered].sort((a, b) => (b.pct ?? -999) - (a.pct ?? -999));
+      } else if (wlSort === 'pct_asc') {
+        filtered = [...filtered].sort((a, b) => (a.pct ?? 999) - (b.pct ?? 999));
+      } else if (wlSort === 'target') {
+        const dist = (w) => (w.targetPrice > 0 && w.price > 0) ? ((w.price - w.targetPrice) / w.targetPrice) : 999;
+        filtered = [...filtered].sort((a, b) => dist(a) - dist(b));
+      }
+
+      if (filtered.length === 0) {
+        wlListEl.innerHTML = `
+          <div class="text-center py-8 px-4 border border-dashed border-slate-200 rounded-xl bg-slate-50/60">
+            <div class="text-2xl mb-1.5">👀</div>
+            <p class="text-sm font-semibold text-slate-700">${watchlist.length === 0 ? '尚未加入任何觀察標的' : '此市場分類目前沒有觀察標的'}</p>
+            <p class="text-xs text-slate-500 mt-1">在上方輸入美股或台股代號即可追蹤即時報價與目標買進價</p>
+            ${watchlist.length === 0 ? `
+              <div class="mt-3 flex flex-wrap justify-center gap-1.5">
+                <button type="button" data-wl-quick="AVGO" class="wl-quick-add px-2.5 py-1 rounded-full text-xs font-semibold border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 transition">+ AVGO</button>
+                <button type="button" data-wl-quick="AMD" class="wl-quick-add px-2.5 py-1 rounded-full text-xs font-semibold border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 transition">+ AMD</button>
+                <button type="button" data-wl-quick="2330" class="wl-quick-add px-2.5 py-1 rounded-full text-xs font-semibold border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 transition">+ 2330</button>
+                <button type="button" data-wl-quick="0056" class="wl-quick-add px-2.5 py-1 rounded-full text-xs font-semibold border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 transition">+ 0056</button>
+              </div>
+            ` : ''}
+          </div>`;
+        return;
+      }
+
+      const heldSet = new Set(stocks.map(s => s.symbol.replace(/\.(TW|TWO)$/i, '').toUpperCase()));
+
+      wlListEl.innerHTML = filtered.map(item => {
+        const isTw = item.currency === 'TWD';
+        const priceStr = (typeof item.price === 'number' && item.price > 0)
+          ? (isTw ? `NT$${item.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `$${item.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`)
+          : '—';
+        const hasPct = typeof item.pct === 'number' && !isNaN(item.pct);
+        const isUp = hasPct ? item.pct >= 0 : true;
+        const useGreen = usColorMode ? isUp : !isUp;
+        const pctCls = !hasPct ? 'text-slate-400' : (useGreen ? 'text-emerald-600' : 'text-rose-600');
+        const pctStr = hasPct ? `${item.pct >= 0 ? '+' : ''}${item.pct.toFixed(2)}%` : '待更新';
+        const chgStr = (typeof item.change === 'number' && !isNaN(item.change))
+          ? ` (${item.change >= 0 ? '+' : ''}${item.change.toFixed(2)})` : '';
+
+        let targetHtml = '';
+        if (item.targetPrice > 0) {
+          const tPriceStr = isTw ? `NT$${item.targetPrice}` : `$${item.targetPrice}`;
+          if (item.price > 0 && item.price <= item.targetPrice) {
+            targetHtml = `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[11px] font-bold">🎯 已達目標 ${tPriceStr}</span>`;
+          } else if (item.price > 0) {
+            const gapPct = ((item.targetPrice - item.price) / item.price) * 100;
+            targetHtml = `<span class="text-[11px] text-slate-500">目標 ${tPriceStr} <span class="text-indigo-600 font-semibold">(距 ${gapPct.toFixed(1)}%)</span></span>`;
+          } else {
+            targetHtml = `<span class="text-[11px] text-slate-500">目標 ${tPriceStr}</span>`;
+          }
+        }
+
+        const isHeld = heldSet.has(item.symbol.replace(/\.(TW|TWO)$/i, '').toUpperCase());
+        const isEditing = wlEditingSymbol === item.symbol;
+        const isBuying = wlBuyingSymbol === item.symbol;
+
+        if (isBuying) {
+          return `
+            <div class="p-3 rounded-xl border border-emerald-300 bg-emerald-50/50 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-sm text-slate-900">將 ${escapeHtml(item.symbol)} 轉入持股 <span class="text-[11px] font-medium text-slate-500">${isTw ? '台股' : '美股'}</span></span>
+                <button type="button" data-wl-buy-cancel class="text-xs text-slate-500 hover:text-slate-800">取消</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="flex-1 min-w-[130px]">
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">買進股數 *</label>
+                  <input type="number" step="any" min="0.00001" id="wl-buy-shares" value="${isTw ? '1000' : '10'}"
+                    class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+                </div>
+                <label class="inline-flex items-center gap-1.5 text-xs text-slate-700 mt-4 cursor-pointer select-none">
+                  <input type="checkbox" id="wl-buy-remove" checked class="rounded border-slate-300 text-emerald-600" />
+                  <span>同時移出觀察名單</span>
+                </label>
+              </div>
+              <div class="flex justify-end gap-1.5">
+                <button type="button" data-wl-buy-cancel class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition">取消</button>
+                <button type="button" data-wl-buy-confirm="${escapeHtml(item.symbol)}"
+                  class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">確認轉入持股</button>
+              </div>
+            </div>`;
+        }
+
+        if (isEditing) {
+          return `
+            <div class="p-3 rounded-xl border border-indigo-300 bg-indigo-50/40 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-sm text-slate-900">${escapeHtml(item.symbol)} <span class="text-[11px] font-medium text-slate-500">${isTw ? '台股' : '美股'}</span></span>
+                <button type="button" data-wl-cancel class="text-xs text-slate-500 hover:text-slate-800">取消</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input type="number" step="any" min="0" id="wl-edit-target" value="${item.targetPrice || ''}" placeholder="目標買進價 (留空清除)"
+                  class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+                <input type="text" maxlength="80" id="wl-edit-note" value="${escapeHtml(item.note || '')}" placeholder="觀察備註"
+                  class="sm:col-span-2 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+              </div>
+              <div class="flex justify-end gap-1.5">
+                <button type="button" data-wl-save="${escapeHtml(item.symbol)}"
+                  class="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">儲存修改</button>
+              </div>
+            </div>`;
+        }
+
+        return `
+          <div class="p-3 rounded-xl border border-slate-200 bg-white hover:border-slate-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center flex-wrap gap-1.5">
+                <span class="font-extrabold text-sm text-slate-900">${escapeHtml(item.symbol)}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${isTw ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-blue-50 text-blue-700 border border-blue-200'}">${isTw ? '台股' : '美股'}</span>
+                ${item.name ? `<span class="text-xs text-slate-500 truncate max-w-[140px]">${escapeHtml(item.name)}</span>` : ''}
+                ${isHeld ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600">已持有</span>` : ''}
+              </div>
+              <div class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                ${targetHtml}
+                ${item.note ? `<span class="text-[11px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded truncate max-w-[240px]" title="${escapeHtml(item.note)}">📝 ${escapeHtml(item.note)}</span>` : ''}
+              </div>
+            </div>
+            <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+              <div class="text-left sm:text-right">
+                <div class="text-sm font-extrabold text-slate-900 notranslate" translate="no">${priceStr}</div>
+                <div class="text-xs font-bold ${pctCls} notranslate" translate="no">${pctStr}<span class="font-medium opacity-80">${chgStr}</span></div>
+              </div>
+              <div class="flex items-center gap-1">
+                <button type="button" data-wl-buy="${escapeHtml(item.symbol)}" title="轉入持股"
+                  class="px-2 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition whitespace-nowrap">+ 買入</button>
+                <button type="button" data-wl-edit="${escapeHtml(item.symbol)}" title="編輯目標價／備註"
+                  class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition text-xs">✎</button>
+                <button type="button" data-wl-del="${escapeHtml(item.symbol)}" title="移出觀察名單"
+                  class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition text-xs">✕</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function addWatchlistItem(rawSym, explicitCurr = 'AUTO', targetVal = null, noteVal = '') {
+      const curr = detectWatchlistCurrency(rawSym, explicitCurr);
+      const sym = normalizeWatchlistSymbol(rawSym, curr);
+      if (!sym) return;
+      const existing = watchlist.find(w => w.symbol === sym);
+      if (existing) {
+        if (targetVal !== null && !isNaN(targetVal) && targetVal > 0) existing.targetPrice = targetVal;
+        if (noteVal) existing.note = noteVal;
+        saveWatchlist();
+        renderWatchlistModal();
+        showToast(`${sym} 已在觀察名單中，已更新設定`);
+        return;
+      }
+      watchlist.unshift({
+        symbol: sym,
+        name: '',
+        currency: curr,
+        targetPrice: (targetVal && targetVal > 0) ? targetVal : null,
+        note: (noteVal || '').trim(),
+        price: null,
+        pct: null,
+        change: null,
+        pc: null,
+        isLivePrice: false,
+        addedAt: Date.now()
+      });
+      saveWatchlist();
+      renderWatchlistModal();
+      showToast(`已將 ${sym} 加入觀察名單`);
+      fetchWatchlistQuotes(false);
+    }
+
+    if (btnWatchlist) {
+      btnWatchlist.addEventListener('click', () => {
+        watchlistModal.classList.remove('hidden');
+        renderWatchlistModal();
+        if (gistToken && gistId) {
+          pullFromGist(false).then(() => fetchWatchlistQuotes(false));
+        } else {
+          fetchWatchlistQuotes(false);
+        }
+      });
+    }
+    if (btnCloseWatchlist) {
+      btnCloseWatchlist.addEventListener('click', () => {
+        wlEditingSymbol = null;
+        wlBuyingSymbol = null;
+        watchlistModal.classList.add('hidden');
+      });
+    }
+    if (watchlistModal) {
+      watchlistModal.addEventListener('click', (e) => {
+        if (e.target === watchlistModal) {
+          wlEditingSymbol = null;
+          wlBuyingSymbol = null;
+          watchlistModal.classList.add('hidden');
+        }
+      });
+    }
+    if (wlAddForm) {
+      wlAddForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const symInp = document.getElementById('wl-input-symbol');
+        const currInp = document.getElementById('wl-input-currency');
+        const targetInp = document.getElementById('wl-input-target');
+        const noteInp = document.getElementById('wl-input-note');
+        const rawSym = (symInp.value || '').trim();
+        if (!rawSym) return;
+        const tNum = parseFloat(targetInp.value);
+        addWatchlistItem(rawSym, currInp.value, isNaN(tNum) ? null : tNum, noteInp.value.trim());
+        symInp.value = '';
+        targetInp.value = '';
+        noteInp.value = '';
+        currInp.value = 'AUTO';
+      });
+    }
+    document.querySelectorAll('.wl-scope-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        wlScope = btn.getAttribute('data-wl-scope') || 'ALL';
+        renderWatchlistModal();
+      });
+    });
+    if (wlSortSelect) {
+      wlSortSelect.addEventListener('change', () => {
+        wlSort = wlSortSelect.value;
+        renderWatchlistModal();
+      });
+    }
+    if (btnWlRefresh) {
+      btnWlRefresh.addEventListener('click', () => fetchWatchlistQuotes(true));
+    }
+    if (wlListEl) {
+      wlListEl.addEventListener('click', (e) => {
+        const quickBtn = e.target.closest('.wl-quick-add');
+        if (quickBtn) {
+          addWatchlistItem(quickBtn.getAttribute('data-wl-quick'), 'AUTO', null, '');
+          return;
+        }
+        const editBtn = e.target.closest('[data-wl-edit]');
+        if (editBtn) {
+          wlEditingSymbol = editBtn.getAttribute('data-wl-edit');
+          renderWatchlistModal();
+          return;
+        }
+        if (e.target.closest('[data-wl-cancel]')) {
+          wlEditingSymbol = null;
+          renderWatchlistModal();
+          return;
+        }
+        const saveBtn = e.target.closest('[data-wl-save]');
+        if (saveBtn) {
+          const sym = saveBtn.getAttribute('data-wl-save');
+          const item = watchlist.find(w => w.symbol === sym);
+          if (item) {
+            const tVal = parseFloat(document.getElementById('wl-edit-target').value);
+            const nVal = (document.getElementById('wl-edit-note').value || '').trim();
+            item.targetPrice = (!isNaN(tVal) && tVal > 0) ? tVal : null;
+            item.note = nVal;
+            saveWatchlist();
+            showToast(`已更新 ${sym} 的目標價與備註`);
+          }
+          wlEditingSymbol = null;
+          renderWatchlistModal();
+          return;
+        }
+        const delBtn = e.target.closest('[data-wl-del]');
+        if (delBtn) {
+          const sym = delBtn.getAttribute('data-wl-del');
+          watchlist = watchlist.filter(w => w.symbol !== sym);
+          saveWatchlist();
+          renderWatchlistModal();
+          showToast(`已將 ${sym} 移出觀察名單`);
+          return;
+        }
+        const buyBtn = e.target.closest('[data-wl-buy]');
+        if (buyBtn) {
+          wlEditingSymbol = null;
+          wlBuyingSymbol = buyBtn.getAttribute('data-wl-buy');
+          renderWatchlistModal();
+          return;
+        }
+        if (e.target.closest('[data-wl-buy-cancel]')) {
+          wlBuyingSymbol = null;
+          renderWatchlistModal();
+          return;
+        }
+        const buyConfirmBtn = e.target.closest('[data-wl-buy-confirm]');
+        if (buyConfirmBtn) {
+          const sym = buyConfirmBtn.getAttribute('data-wl-buy-confirm');
+          const item = watchlist.find(w => w.symbol === sym);
+          if (!item) return;
+          const sharesInp = document.getElementById('wl-buy-shares');
+          const removeChk = document.getElementById('wl-buy-remove');
+          const shares = parseFloat(sharesInp ? sharesInp.value : '');
+          if (isNaN(shares) || shares <= 0) {
+            showToast('請輸入大於 0 的有效股數');
+            return;
+          }
+          const existingStock = stocks.find(s => s.symbol.replace(/\.(TW|TWO)$/i, '').toUpperCase() === sym.toUpperCase());
+          if (existingStock) {
+            existingStock.shares = Number((existingStock.shares + shares).toFixed(5));
+          } else {
+            stocks.push({
+              symbol: sym,
+              name: item.name || sym,
+              shares: shares,
+              leverage: 1,
+              currency: item.currency || 'USD',
+              price: item.price || 100,
+              isLivePrice: Boolean(item.isLivePrice),
+              pct: item.pct || 0,
+              change: item.change || 0,
+              high: null,
+              low: null,
+              pc: item.pc || null,
+              color: '#4f46e5'
+            });
+          }
+          if (removeChk && removeChk.checked) {
+            watchlist = watchlist.filter(w => w.symbol !== sym);
+            saveWatchlist(true);
+          }
+          wlBuyingSymbol = null;
+          saveStocks();
+          renderTreemap();
+          renderWatchlistModal();
+          if (hasActiveQuotesAuth()) fetchAllQuotes();
+          showToast(`已將 ${sym} (${shares} 股) 轉入持股`);
+        }
+      });
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       updateMarketFilterUI();
       updateStatusUI();
       updateSyncBadge();
+      updateWatchlistBadge();
       if (gistToken && gistId) pullFromGist(false);
       renderTreemap();
       renderNewsFilters();
