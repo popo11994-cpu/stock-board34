@@ -2955,7 +2955,9 @@
 
       if (wd === 'Sat') return { code: 'closed', label: '週末休市' };
       if (wd === 'Sun') {
-        return mins >= 1200 ? { code: 'overnight', label: '🌙 夜盤 24/5' } : { code: 'closed', label: '週末休市' };
+        if (mins < 1200) return { code: 'closed', label: '週末休市' };
+        if (mins < 1260) return { code: 'maintenance', label: '🛠️ 維護中 (ATS)' };
+        return { code: 'overnight', label: '🌙 夜盤 23/5' };
       }
       if (wd === 'Fri' && mins >= 1200) {
         return { code: 'closed', label: '週末休市' };
@@ -2963,7 +2965,8 @@
       if (mins >= 240 && mins < 570) return { code: 'pre', label: '🌅 盤前' };
       if (mins >= 570 && mins < 960) return { code: 'regular', label: '☀️ 盤中' };
       if (mins >= 960 && mins < 1200) return { code: 'post', label: '🌆 盤後' };
-      return { code: 'overnight', label: '🌙 夜盤 24/5' };
+      if (mins >= 1200 && mins < 1260) return { code: 'maintenance', label: '🛠️ 維護中 (ATS)' };
+      return { code: 'overnight', label: '🌙 夜盤 23/5' };
     }
 
     // Live Quotes Fetch (Alpaca Pre/After-hours OR Finnhub Regular)
@@ -2989,42 +2992,94 @@
             'Accept': 'application/json'
           };
 
-          let res = null;
+          const extractSnapPoint = (snap, preferMid) => {
+            if (!snap) return null;
+            const qMid = (snap.latestQuote && snap.latestQuote.bp > 0 && snap.latestQuote.ap > 0)
+              ? Number(((snap.latestQuote.bp + snap.latestQuote.ap) / 2).toFixed(2))
+              : 0;
+            const qTs = (snap.latestQuote && snap.latestQuote.t) ? Date.parse(snap.latestQuote.t) || 0 : 0;
+            const tradeP = (snap.latestTrade && typeof snap.latestTrade.p === 'number' && snap.latestTrade.p > 0) ? snap.latestTrade.p : 0;
+            const tradeTs = (snap.latestTrade && snap.latestTrade.t) ? Date.parse(snap.latestTrade.t) || 0 : 0;
+            let price = 0;
+            let ts = 0;
+            if (preferMid && qMid > 0 && qTs >= tradeTs) {
+              price = qMid;
+              ts = qTs;
+            } else if (tradeP > 0 && tradeTs >= qTs) {
+              price = tradeP;
+              ts = tradeTs;
+            } else if (qMid > 0) {
+              price = qMid;
+              ts = qTs;
+            } else if (tradeP > 0) {
+              price = tradeP;
+              ts = tradeTs;
+            }
+            if (price <= 0) return null;
+            return {
+              price,
+              ts,
+              prevClose: (snap.prevDailyBar && snap.prevDailyBar.c) || (snap.dailyBar && snap.dailyBar.o) || 0,
+              high: snap.dailyBar ? snap.dailyBar.h : null,
+              low: snap.dailyBar ? snap.dailyBar.l : null
+            };
+          };
+
+          let primaryData = null;
+          let overnightData = null;
+
           if (session.code === 'overnight') {
-            res = await fetch(`https://data.alpaca.markets/v2/stocks/snapshots?symbols=${symbolsCsv}&feed=overnight`, { headers });
+            // Dual-feed compare: fetch both NMS exchange snapshot and ATS overnight feed, pick freshest timestamp per symbol
+            const [ovRes, defRes] = await Promise.all([
+              fetch(`https://data.alpaca.markets/v2/stocks/snapshots?symbols=${symbolsCsv}&feed=overnight`, { headers }).catch(() => null),
+              fetch(`https://data.alpaca.markets/v2/stocks/snapshots?symbols=${symbolsCsv}`, { headers }).catch(() => null)
+            ]);
+            const statuses = [ovRes && ovRes.status, defRes && defRes.status];
+            if (statuses.includes(401) || statuses.includes(403)) {
+              authError = true;
+            } else if (statuses.every(s => s === 429)) {
+              rateLimited = true;
+            } else {
+              if (ovRes && ovRes.ok) overnightData = await ovRes.json();
+              if (defRes && defRes.ok) primaryData = await defRes.json();
+            }
+          } else if (session.code === 'maintenance') {
+            let res = await fetch(`https://data.alpaca.markets/v2/stocks/snapshots?symbols=${symbolsCsv}&feed=overnight`, { headers });
             if (!res.ok && res.status !== 401 && res.status !== 429) {
               res = await fetch(`https://data.alpaca.markets/v2/stocks/snapshots?symbols=${symbolsCsv}`, { headers });
             }
+            if (res.status === 401 || res.status === 403) authError = true;
+            else if (res.status === 429) rateLimited = true;
+            else if (res.ok) overnightData = await res.json();
           } else {
-            res = await fetch(`https://data.alpaca.markets/v2/stocks/snapshots?symbols=${symbolsCsv}`, { headers });
+            const res = await fetch(`https://data.alpaca.markets/v2/stocks/snapshots?symbols=${symbolsCsv}`, { headers });
+            if (res.status === 401 || res.status === 403) authError = true;
+            else if (res.status === 429) rateLimited = true;
+            else if (res.ok) primaryData = await res.json();
           }
 
-          if (res.status === 401 || res.status === 403) {
-            authError = true;
-          } else if (res.status === 429) {
-            rateLimited = true;
-          } else if (res.ok) {
-            const data = await res.json();
+          if (!authError && !rateLimited && (primaryData || overnightData)) {
             for (const item of stocks) {
-              const snap = data && data[item.symbol];
-              if (!snap) continue;
-              // In overnight feed, indicative quote midpoint can be fresher than 15m-delayed trades
-              const qMid = (snap.latestQuote && snap.latestQuote.bp > 0 && snap.latestQuote.ap > 0)
-                ? Number(((snap.latestQuote.bp + snap.latestQuote.ap) / 2).toFixed(2))
-                : 0;
-              const tradeP = (snap.latestTrade && typeof snap.latestTrade.p === 'number') ? snap.latestTrade.p : 0;
-              const latest = (session.code === 'overnight' && qMid > 0) ? qMid : (tradeP || qMid);
-              if (latest > 0) {
-                const prevClose = (snap.prevDailyBar && snap.prevDailyBar.c) || (snap.dailyBar && snap.dailyBar.o) || item.pc || latest;
-                const chg = latest - prevClose;
+              if (getCurrency(item) === 'TWD' || item.lockedPrice) continue;
+              const pPt = extractSnapPoint(primaryData && primaryData[item.symbol], false);
+              const oPt = extractSnapPoint(overnightData && overnightData[item.symbol], true);
+              let best = null;
+              if (pPt && oPt) {
+                best = oPt.ts >= pPt.ts ? oPt : pPt;
+              } else {
+                best = oPt || pPt;
+              }
+              if (best && best.price > 0) {
+                const prevClose = (pPt && pPt.prevClose) || best.prevClose || item.pc || best.price;
+                const chg = best.price - prevClose;
                 const pct = prevClose > 0 ? (chg / prevClose) * 100 : 0;
-                if (item.price !== latest) changed.add(item.symbol);
-                item.price = latest;
+                if (item.price !== best.price) changed.add(item.symbol);
+                item.price = best.price;
                 item.isLivePrice = true;
                 item.change = Number(chg.toFixed(2));
                 item.pct = Number(pct.toFixed(2));
-                item.high = snap.dailyBar ? snap.dailyBar.h : item.high;
-                item.low = snap.dailyBar ? snap.dailyBar.l : item.low;
+                item.high = (pPt && pPt.high) || best.high || item.high;
+                item.low = (pPt && pPt.low) || best.low || item.low;
                 item.pc = prevClose;
                 successCount++;
               }
