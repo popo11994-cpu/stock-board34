@@ -257,7 +257,7 @@
   <div class="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 pb-1 space-y-2.5">
     <!-- Primary KPI Cards (4 Core Cards: Total, US, TW, Weighted Change) -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-      <!-- Card 1: 股票總市值 -->
+      <!-- Card 1: 股票總市值 & 總資產 -->
       <div class="bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 shadow-2xs flex flex-col justify-between">
         <div class="flex items-center justify-between gap-1.5 text-xs sm:text-sm font-medium text-slate-500">
           <span>股票總市值</span>
@@ -268,6 +268,15 @@
         <div class="mt-1">
           <strong id="stat-total-value" translate="no" class="notranslate text-base sm:text-xl font-extrabold text-slate-950 tracking-tight">—</strong>
         </div>
+        <button id="btn-open-total-assets" type="button"
+          class="mt-1.5 pt-1.5 border-t border-slate-100 w-full flex items-center justify-between gap-1 text-[11px] text-slate-500 hover:text-indigo-600 transition text-left"
+          title="點擊查看總資產明細（含現金與其他資產）">
+          <span class="truncate font-medium">總資產</span>
+          <span class="inline-flex items-center gap-1 shrink-0">
+            <strong id="stat-net-worth" translate="no" class="notranslate font-bold text-slate-800">—</strong>
+            <span class="text-indigo-500 font-bold">↗</span>
+          </span>
+        </button>
       </div>
 
       <!-- Card 2: 加權漲跌 -->
@@ -1195,6 +1204,106 @@
     </div>
   </div>
 
+  <!-- Modal: Total Assets (總資產總覽) -->
+  <div id="total-assets-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-1.5">
+            <span>💰 總資產總覽</span>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">持股＋現金＋自訂</span>
+          </h2>
+          <p class="text-[11px] text-slate-500 mt-0.5">即時彙總台美股市值、未使用現金儲備及其他資產／負債</p>
+        </div>
+        <button id="btn-close-total-assets" type="button" class="text-slate-400 hover:text-slate-700 text-xl leading-none p-1 shrink-0">&times;</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+        <!-- Grand Net Worth Card -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-slate-500">總資產淨值</span>
+            <span id="ta-fx-note" class="text-[11px] text-slate-400"></span>
+          </div>
+          <div class="flex flex-wrap items-baseline gap-2.5">
+            <strong id="ta-grand-twd" translate="no" class="notranslate text-2xl sm:text-3xl font-extrabold text-slate-950 tracking-tight">—</strong>
+            <span id="ta-grand-usd" translate="no" class="notranslate text-sm font-semibold text-slate-500"></span>
+          </div>
+          <div id="ta-bar" class="h-2.5 w-full rounded-full bg-slate-200 overflow-hidden flex"></div>
+          <div id="ta-legend" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600"></div>
+        </div>
+
+        <!-- Stock & Cash Breakdown -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="p-3 rounded-xl border border-slate-200 bg-white">
+            <div class="flex items-center justify-between text-xs text-slate-500 font-medium">
+              <span>🇺🇸 美股持股市值</span>
+              <span id="ta-us-pct" class="font-bold text-blue-600">0%</span>
+            </div>
+            <div class="mt-1">
+              <strong id="ta-us-twd" translate="no" class="notranslate text-sm font-extrabold text-slate-900">—</strong>
+              <span id="ta-us-usd" translate="no" class="notranslate text-xs text-slate-400 ml-1"></span>
+            </div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-white">
+            <div class="flex items-center justify-between text-xs text-slate-500 font-medium">
+              <span>🇹🇼 台股持股市值</span>
+              <span id="ta-tw-pct" class="font-bold text-amber-600">0%</span>
+            </div>
+            <div class="mt-1">
+              <strong id="ta-tw-twd" translate="no" class="notranslate text-sm font-extrabold text-slate-900">—</strong>
+              <span id="ta-tw-usd" translate="no" class="notranslate text-xs text-slate-400 ml-1"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Unused Cash Editor (Synced with XIRR unusedCash) -->
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-800">💵 未使用現金儲備（與年化報酬同步）</span>
+            <span id="ta-cash-pct" class="text-[11px] font-bold text-emerald-600">0%</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-medium text-slate-500 mb-1">台幣現金 (TWD)</label>
+              <input id="ta-cash-twd" type="number" step="any" min="0" placeholder="0"
+                class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-500 mb-1">美金現金 (USD)</label>
+              <input id="ta-cash-usd" type="number" step="any" min="0" placeholder="0"
+                class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
+            <span>現金折合台幣合計</span>
+            <strong id="ta-cash-total" translate="no" class="notranslate text-slate-800 font-bold">NT$0</strong>
+          </div>
+        </div>
+
+        <!-- Other Custom Assets / Liabilities -->
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-800">🏦 其他資產 / 負債（定存、活存、質押借款等）</span>
+            <strong id="ta-other-total" translate="no" class="notranslate text-xs font-bold text-slate-700">NT$0</strong>
+          </div>
+          <form id="ta-other-form" class="grid grid-cols-12 gap-1.5">
+            <input id="ta-other-name" type="text" required maxlength="30" placeholder="項目名稱（如：活存 / 質押）"
+              class="col-span-5 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+            <input id="ta-other-amount" type="number" step="any" required placeholder="金額(負債填負數)"
+              class="col-span-3 px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+            <select id="ta-other-curr" class="col-span-2 px-1.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+              <option value="TWD">TWD</option>
+              <option value="USD">USD</option>
+            </select>
+            <button type="submit" class="col-span-2 px-2 py-1.5 rounded-lg text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition">新增</button>
+          </form>
+          <div id="ta-other-list" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Watchlist (未持股觀察名單) -->
   <div id="watchlist-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
@@ -1631,18 +1740,29 @@
       const twSubEl = document.getElementById('stat-tw-sub');
       const grandEl = document.getElementById('stat-total-value');
 
+      const cashTwd = (typeof unusedCash !== 'undefined' ? (Number(unusedCash.twd) || 0) : 0);
+      const cashUsd = (typeof unusedCash !== 'undefined' ? (Number(unusedCash.usd) || 0) : 0);
+      const otherAssetsTwd = (typeof otherAssetsList !== 'undefined' && Array.isArray(otherAssetsList))
+        ? otherAssetsList.reduce((sum, item) => sum + ((item.currency === 'USD' ? (Number(item.amount) || 0) * safeFx : (Number(item.amount) || 0))), 0)
+        : 0;
+      const netWorthTWD = grandTotalTWD + cashTwd + (cashUsd * safeFx) + otherAssetsTwd;
+      const netWorthUSD = netWorthTWD / safeFx;
+      const netWorthEl = document.getElementById('stat-net-worth');
+
       if (hideAmounts) {
         if (usTwdEl) usTwdEl.textContent = '••••••';
         if (usUsdEl) usUsdEl.textContent = '';
         if (twTwdEl) twTwdEl.textContent = '••••••';
         if (twSubEl) twSubEl.textContent = '';
         if (grandEl) grandEl.textContent = '••••••';
+        if (netWorthEl) netWorthEl.textContent = '••••••';
       } else {
         if (usTwdEl) usTwdEl.textContent = formatTWD(usTotalTWD);
         if (usUsdEl) usUsdEl.textContent = `(${formatUSD(usTotalUSD)})`;
         if (twTwdEl) twTwdEl.textContent = formatTWD(twTotalTWD);
         if (twSubEl) twSubEl.textContent = `(${formatUSD(twTotalUSD)})`;
         if (grandEl) grandEl.textContent = displayCurrency === 'TWD' ? formatTWD(grandTotalTWD) : formatUSD(grandTotalUSD);
+        if (netWorthEl) netWorthEl.textContent = displayCurrency === 'TWD' ? formatTWD(netWorthTWD) : formatUSD(netWorthUSD);
       }
 
       const visMV = visibleActive.reduce((s, d) => s + getMarketValue(d), 0);
@@ -2530,6 +2650,7 @@
         assetHistory: assetHistory,
         cashFlows: cashFlows,
         unusedCash: unusedCash,
+        otherAssets: otherAssetsList,
         yearlyEndAssets: yearlyEndAssets,
         watchlist: watchlist,
         stocks: stocks.map(s => ({
@@ -2580,6 +2701,10 @@
         if (parsed.yearlyEndAssets && typeof parsed.yearlyEndAssets === 'object') {
           yearlyEndAssets = parsed.yearlyEndAssets;
           safeSetStorage(STORAGE_KEY_YEARLY_END, JSON.stringify(yearlyEndAssets));
+        }
+        if (Array.isArray(parsed.otherAssets)) {
+          otherAssetsList = parsed.otherAssets;
+          safeSetStorage(STORAGE_KEY_OTHER_ASSETS, JSON.stringify(otherAssetsList));
         }
         localXirrTs = remoteXirrTs || Date.now();
         safeSetStorage(STORAGE_KEY_XIRR_TS, String(localXirrTs));
@@ -3847,12 +3972,23 @@
       return [];
     }
 
+    function isPriceOrTargetNews(item) {
+      if (!item) return true;
+      const text = `${item.headline || ''} ${item.headlineZh || ''} ${item.summary || ''} ${item.summaryZh || ''}`;
+      const zhRe = /(目標價|目標股價|股價|收盤價|開盤價|盤中|盤前|盤後|漲停|跌停|跳空|創高|創新高|創低|創新低|買點|賣點|調升目標|調降目標|上調目標|下調目標|喊買|看多目標|評等[^。]{0,8}目標)/;
+      if (zhRe.test(text)) return true;
+      const enRe = /(\bprice\s*target(s)?\b|\btarget\s*price(s)?\b|\bpt\s*(raised|lowered|cut|maintained|reiterated|boosted|hiked|trimmed)\b|\b(raises?|lowers?|cuts?|lifts?|boosts?|maintains?|reiterates?|trims?)\b[^.]{0,40}\b(target|pt)\b|\b(stock|share)\s+price\b|\bprice\s+prediction\b|\bstock\s+prediction\b|\b(stock|shares?)\s+(rises?|rose|rising|falls?|fell|falling|drops?|dropped|jumps?|jumped|surges?|surged|plunges?|plunged|tumbles?|tumbled|slides?|slid|slips?|slipped|soars?|soared|sinks?|sank|dips?|dipped|climbs?|climbed|retreats?|retreated|edges?\s+(higher|lower))\b|\bwhy\s+[^.]{0,35}\b(stock|shares?)\s+(is|are)\s+(up|down|moving|falling|rising|surging|plunging|dropping|jumping)\b|\b(premarket|pre-market|after-hours|intraday)\s+(movers?|gainers?|losers?)\b|\b(52-week|all-time)\s+(high|low)\b)/i;
+      if (enRe.test(text)) return true;
+      return false;
+    }
+
     function mergeAndDedupeNews(items) {
       const seenUrls = new Set();
       const seenTitles = new Set();
       const merged = [];
       for (const item of items) {
         if (!item || !item.url || !item.headline) continue;
+        if (isPriceOrTargetNews(item)) continue;
         if (seenUrls.has(item.url)) continue;
         const normTitle = item.headline.toLowerCase().replace(/[^a-z0-9一-鿿]/g, '').slice(0, 38);
         if (normTitle && seenTitles.has(normTitle)) continue;
@@ -4024,6 +4160,7 @@
 
       const activeSet = new Set(getHeldSymbols());
       const matchingPool = newsItems
+        .filter(n => !isPriceOrTargetNews(n))
         .filter(n => activeSet.has(n.symbol))
         .filter(n => newsFilterSymbol === 'ALL' || n.symbol === newsFilterSymbol)
         .sort((a, b) => (b.datetime || 0) - (a.datetime || 0));
@@ -6494,6 +6631,178 @@
           renderWatchlistModal();
           if (hasActiveQuotesAuth()) fetchAllQuotes();
           showToast(`已將 ${sym} (${shares} 股) 轉入持股`);
+        }
+      });
+    }
+
+    // 8. Total Assets (總資產總覽) Modal & Custom Assets/Liabilities
+    const STORAGE_KEY_OTHER_ASSETS = 'tm_other_assets_v1';
+    let otherAssetsList = (() => {
+      try {
+        const raw = safeGetStorage(STORAGE_KEY_OTHER_ASSETS);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) { return []; }
+    })();
+
+    const totalAssetsModal = document.getElementById('total-assets-modal');
+    const btnOpenTotalAssets = document.getElementById('btn-open-total-assets');
+    const btnCloseTotalAssets = document.getElementById('btn-close-total-assets');
+    const taCashTwdInp = document.getElementById('ta-cash-twd');
+    const taCashUsdInp = document.getElementById('ta-cash-usd');
+    const taOtherForm = document.getElementById('ta-other-form');
+    const taOtherListEl = document.getElementById('ta-other-list');
+
+    function renderTotalAssetsModal() {
+      if (!totalAssetsModal) return;
+      const safeFx = (Number.isFinite(usdTwdRate) && usdTwdRate > 0) ? usdTwdRate : 32.50;
+      const activeStocks = stocks.filter(s => (Number(s.shares) || 0) > 0);
+      const usTWD = activeStocks.filter(d => getCurrency(d) === 'USD').reduce((s, d) => s + ((Number(d.shares) || 0) * (Number(d.price) || 0)), 0) * safeFx;
+      const usUSD = usTWD / safeFx;
+      const twTWD = activeStocks.filter(d => getCurrency(d) === 'TWD').reduce((s, d) => s + ((Number(d.shares) || 0) * (Number(d.price) || 0)), 0);
+      const twUSD = twTWD / safeFx;
+
+      const cTwd = Number(unusedCash.twd) || 0;
+      const cUsd = Number(unusedCash.usd) || 0;
+      const cashTotalTWD = cTwd + cUsd * safeFx;
+
+      const otherTotalTWD = otherAssetsList.reduce((sum, item) => {
+        const amt = Number(item.amount) || 0;
+        return sum + (item.currency === 'USD' ? amt * safeFx : amt);
+      }, 0);
+
+      const grandTWD = usTWD + twTWD + cashTotalTWD + otherTotalTWD;
+      const grandUSD = grandTWD / safeFx;
+
+      const fmtTWD = (v) => (v < 0 ? '-' : '') + 'NT$' + Math.round(Math.abs(v || 0)).toLocaleString('zh-TW');
+      const fmtUSD = (v) => (v < 0 ? '-' : '') + '$' + Math.round(Math.abs(v || 0)).toLocaleString('en-US');
+      const mask = (s) => hideAmounts ? '••••••' : s;
+
+      document.getElementById('ta-fx-note').textContent = `匯率 1 USD = ${safeFx.toFixed(2)} TWD`;
+      document.getElementById('ta-grand-twd').textContent = mask(fmtTWD(grandTWD));
+      document.getElementById('ta-grand-usd').textContent = hideAmounts ? '' : `(${fmtUSD(grandUSD)})`;
+
+      const posBase = Math.max(usTWD + twTWD + cashTotalTWD + Math.max(0, otherTotalTWD), 1);
+      const pctOf = (v) => `${Math.max(0, (v / posBase) * 100).toFixed(1)}%`;
+
+      document.getElementById('ta-us-twd').textContent = mask(fmtTWD(usTWD));
+      document.getElementById('ta-us-usd').textContent = hideAmounts ? '' : `(${fmtUSD(usUSD)})`;
+      document.getElementById('ta-us-pct').textContent = pctOf(usTWD);
+
+      document.getElementById('ta-tw-twd').textContent = mask(fmtTWD(twTWD));
+      document.getElementById('ta-tw-usd').textContent = hideAmounts ? '' : `(${fmtUSD(twUSD)})`;
+      document.getElementById('ta-tw-pct').textContent = pctOf(twTWD);
+
+      document.getElementById('ta-cash-pct').textContent = pctOf(cashTotalTWD);
+      document.getElementById('ta-cash-total').textContent = mask(fmtTWD(cashTotalTWD));
+      document.getElementById('ta-other-total').textContent = mask(fmtTWD(otherTotalTWD));
+
+      if (taCashTwdInp && document.activeElement !== taCashTwdInp) taCashTwdInp.value = cTwd || '';
+      if (taCashUsdInp && document.activeElement !== taCashUsdInp) taCashUsdInp.value = cUsd || '';
+
+      const segments = [
+        { label: '美股', val: usTWD, color: '#2563eb' },
+        { label: '台股', val: twTWD, color: '#f59e0b' },
+        { label: '現金', val: cashTotalTWD, color: '#10b981' },
+        { label: '其他資產', val: Math.max(0, otherTotalTWD), color: '#8b5cf6' }
+      ].filter(seg => seg.val > 0);
+
+      const barEl = document.getElementById('ta-bar');
+      const legEl = document.getElementById('ta-legend');
+      if (barEl && legEl) {
+        barEl.innerHTML = segments.map(seg =>
+          `<div style="width:${((seg.val / posBase) * 100).toFixed(2)}%;background:${seg.color};" title="${seg.label} ${pctOf(seg.val)}"></div>`
+        ).join('');
+        legEl.innerHTML = segments.map(seg =>
+          `<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:${seg.color}"></span><span>${seg.label} ${pctOf(seg.val)}</span></span>`
+        ).join('');
+      }
+
+      if (taOtherListEl) {
+        if (otherAssetsList.length === 0) {
+          taOtherListEl.innerHTML = '<p class="text-[11px] text-slate-400 text-center py-1.5">尚無自訂其他資產／負債項目</p>';
+        } else {
+          taOtherListEl.innerHTML = otherAssetsList.map((item, idx) => {
+            const isNeg = Number(item.amount) < 0;
+            const amtDisp = item.currency === 'USD' ? fmtUSD(item.amount) : fmtTWD(item.amount);
+            return `
+              <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+                <span class="font-semibold text-slate-800 truncate">${escapeHtml(item.name)}</span>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="font-bold notranslate ${isNeg ? 'text-rose-600' : 'text-slate-800'}" translate="no">${mask(amtDisp)}</span>
+                  <button type="button" data-ta-del="${idx}" class="text-slate-400 hover:text-rose-600 text-xs px-1">✕</button>
+                </div>
+              </div>`;
+          }).join('');
+        }
+      }
+    }
+
+    function syncCashFromTotalAssetsModal() {
+      unusedCash = {
+        twd: Math.max(0, Number(taCashTwdInp ? taCashTwdInp.value : 0) || 0),
+        usd: Math.max(0, Number(taCashUsdInp ? taCashUsdInp.value : 0) || 0)
+      };
+      const xmTwd = document.getElementById('xm-cash-twd');
+      const xmUsd = document.getElementById('xm-cash-usd');
+      if (xmTwd) xmTwd.value = unusedCash.twd || '';
+      if (xmUsd) xmUsd.value = unusedCash.usd || '';
+      saveXirrState();
+      renderSummary();
+      renderTotalAssetsModal();
+    }
+
+    if (btnOpenTotalAssets) {
+      btnOpenTotalAssets.addEventListener('click', () => {
+        totalAssetsModal.classList.remove('hidden');
+        renderTotalAssetsModal();
+        if (gistToken && gistId) {
+          pullFromGist(false).then(() => {
+            renderSummary();
+            renderTotalAssetsModal();
+          });
+        }
+      });
+    }
+    if (btnCloseTotalAssets) {
+      btnCloseTotalAssets.addEventListener('click', () => totalAssetsModal.classList.add('hidden'));
+    }
+    if (totalAssetsModal) {
+      totalAssetsModal.addEventListener('click', (e) => {
+        if (e.target === totalAssetsModal) totalAssetsModal.classList.add('hidden');
+      });
+    }
+    if (taCashTwdInp) taCashTwdInp.addEventListener('input', syncCashFromTotalAssetsModal);
+    if (taCashUsdInp) taCashUsdInp.addEventListener('input', syncCashFromTotalAssetsModal);
+    if (taOtherForm) {
+      taOtherForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nameInp = document.getElementById('ta-other-name');
+        const amtInp = document.getElementById('ta-other-amount');
+        const currSel = document.getElementById('ta-other-curr');
+        const name = (nameInp.value || '').trim();
+        const amount = parseFloat(amtInp.value);
+        if (!name || isNaN(amount) || amount === 0) return;
+        otherAssetsList.push({ name, amount, currency: currSel.value || 'TWD' });
+        safeSetStorage(STORAGE_KEY_OTHER_ASSETS, JSON.stringify(otherAssetsList));
+        saveXirrState();
+        nameInp.value = '';
+        amtInp.value = '';
+        renderSummary();
+        renderTotalAssetsModal();
+      });
+    }
+    if (taOtherListEl) {
+      taOtherListEl.addEventListener('click', (e) => {
+        const delBtn = e.target.closest('[data-ta-del]');
+        if (!delBtn) return;
+        const idx = parseInt(delBtn.getAttribute('data-ta-del'), 10);
+        if (!isNaN(idx) && idx >= 0 && idx < otherAssetsList.length) {
+          otherAssetsList.splice(idx, 1);
+          safeSetStorage(STORAGE_KEY_OTHER_ASSETS, JSON.stringify(otherAssetsList));
+          saveXirrState();
+          renderSummary();
+          renderTotalAssetsModal();
         }
       });
     }
