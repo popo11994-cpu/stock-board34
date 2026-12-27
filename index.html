@@ -67,6 +67,17 @@
     body.dark-mode .wl-scope-btn.bg-white { background-color: #334155 !important; color: #ffffff !important; }
     body.dark-mode #btn-xirr { background-color: rgba(16, 185, 129, 0.16) !important; border-color: rgba(16, 185, 129, 0.4) !important; color: #6ee7b7 !important; }
     body.dark-mode #btn-watchlist { background-color: rgba(99, 102, 241, 0.18) !important; border-color: rgba(129, 140, 248, 0.4) !important; color: #a5b4fc !important; }
+    body.dark-mode #btn-import-full-backup { background-color: rgba(99, 102, 241, 0.2) !important; border-color: rgba(129, 140, 248, 0.45) !important; color: #c7d2fe !important; }
+    body.dark-mode #btn-open-total-assets { color: #a5b4fc !important; }
+    body.dark-mode #btn-card1-mode { color: #cbd5e1 !important; }
+    body.dark-mode #btn-card1-mode:hover { color: #ffffff !important; }
+    body.dark-mode #btn-toggle-sparklines.spark-on { background-color: rgba(99, 102, 241, 0.2) !important; border-color: rgba(129, 140, 248, 0.45) !important; color: #c7d2fe !important; }
+    body.dark-mode #watchlist-modal .bg-indigo-50\/40 { background-color: rgba(99, 102, 241, 0.16) !important; border-color: rgba(129, 140, 248, 0.4) !important; }
+    body.dark-mode #watchlist-modal .bg-emerald-50\/50,
+    body.dark-mode #watchlist-modal .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.16) !important; border-color: rgba(52, 211, 153, 0.4) !important; color: #6ee7b7 !important; }
+    body.dark-mode #watchlist-modal .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.22) !important; color: #6ee7b7 !important; }
+    body.dark-mode #watchlist-modal .bg-blue-50 { background-color: rgba(59, 130, 246, 0.18) !important; border-color: rgba(96, 165, 250, 0.35) !important; color: #93c5fd !important; }
+    body.dark-mode #watchlist-modal .bg-amber-50 { background-color: rgba(245, 158, 11, 0.18) !important; border-color: rgba(251, 191, 36, 0.35) !important; color: #fcd34d !important; }
     /* Weighted Change Trend Tier Badges (6 colorful associative icons + flat) */
     .trend-badge {
       display: inline-flex;
@@ -183,6 +194,22 @@
                 </button>
               </div>
 
+              <div class="pt-2 border-t border-slate-100 space-y-1.5">
+                <div class="text-[11px] font-semibold text-slate-400">💾 完整設定備份 / 還原 (.json)</div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button id="btn-export-full-backup" type="button"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition text-center">
+                    ↓ 匯出設定檔
+                  </button>
+                  <button id="btn-import-full-backup" type="button"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition text-center">
+                    ↑ 匯入還原
+                  </button>
+                  <input id="input-import-full-backup" type="file" accept=".json,application/json" class="hidden" />
+                </div>
+                <p class="text-[10px] text-slate-400 leading-snug">含 API 金鑰、Gist 與所有持股紀錄，請妥善私人保存</p>
+              </div>
+
               <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
                 <span class="text-xs font-medium text-slate-600">更新頻率</span>
                 <select id="select-interval" aria-label="更新頻率"
@@ -255,28 +282,30 @@
 
   <!-- Summary Strip -->
   <div class="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 pb-1 space-y-2.5">
-    <!-- Primary KPI Cards (4 Core Cards: Total, US, TW, Weighted Change) -->
+    <!-- Primary KPI Cards (4 Core Cards: Total Assets/Stock MV Toggle, Weighted Change, US, TW) -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-      <!-- Card 1: 股票總市值 & 總資產 -->
+      <!-- Card 1: 總資產 ⇄ 股票市值 -->
       <div class="bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 shadow-2xs flex flex-col justify-between">
-        <div class="flex items-center justify-between gap-1.5 text-xs sm:text-sm font-medium text-slate-500">
-          <span>股票總市值</span>
+        <div class="flex items-center justify-between gap-1.5">
+          <button id="btn-card1-mode" type="button"
+            class="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-slate-600 hover:text-indigo-600 transition whitespace-nowrap"
+            title="點擊切換「總資產」與「股票市值」">
+            <span id="card1-mode-label">總資產</span>
+            <span class="text-[11px] text-slate-400">⇄</span>
+          </button>
           <button id="btn-display-currency" type="button"
-            class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition"
+            class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition shrink-0"
             title="點擊切換幣別 (USD / TWD)">TWD</button>
         </div>
         <div class="mt-1">
           <strong id="stat-total-value" translate="no" class="notranslate text-base sm:text-xl font-extrabold text-slate-950 tracking-tight">—</strong>
         </div>
-        <button id="btn-open-total-assets" type="button"
-          class="mt-1.5 pt-1.5 border-t border-slate-100 w-full flex items-center justify-between gap-1 text-[11px] text-slate-500 hover:text-indigo-600 transition text-left"
-          title="點擊查看總資產明細（含現金與其他資產）">
-          <span class="truncate font-medium">總資產</span>
-          <span class="inline-flex items-center gap-1 shrink-0">
-            <strong id="stat-net-worth" translate="no" class="notranslate font-bold text-slate-800">—</strong>
-            <span class="text-indigo-500 font-bold">↗</span>
-          </span>
-        </button>
+        <div class="mt-0.5 flex items-center justify-between gap-1.5">
+          <span id="stat-total-sub" translate="no" class="notranslate text-xs text-slate-400 font-medium truncate"></span>
+          <button id="btn-open-total-assets" type="button"
+            class="text-[11px] font-semibold text-indigo-600 hover:underline whitespace-nowrap shrink-0 transition"
+            title="點擊查看或編輯現金與其他資產明細">明細 ↗</button>
+        </div>
       </div>
 
       <!-- Card 2: 加權漲跌 -->
@@ -362,6 +391,11 @@
           <button type="button" data-vm="treemap" class="vm-btn px-3 py-1 rounded-md bg-white text-slate-900 shadow-2xs transition">熱力圖</button>
           <button type="button" data-vm="ranking" class="vm-btn px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">漲跌排行</button>
         </div>
+        <button id="btn-toggle-sparklines" type="button"
+          class="spark-on inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition"
+          title="在熱力圖方塊中顯示／隱藏今日盤中股價走勢圖">
+          <span>📈 今日走勢</span>
+        </button>
         <div id="ranking-sort-bar" class="hidden flex items-center gap-1.5 text-xs">
           <span class="text-slate-400">排序：</span>
           <select id="ranking-sort-select" aria-label="排行排序方式"
@@ -1289,14 +1323,14 @@
           </div>
           <form id="ta-other-form" class="grid grid-cols-12 gap-1.5">
             <input id="ta-other-name" type="text" required maxlength="30" placeholder="項目名稱（如：活存 / 質押）"
-              class="col-span-5 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
-            <input id="ta-other-amount" type="number" step="any" required placeholder="金額(負債填負數)"
-              class="col-span-3 px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
-            <select id="ta-other-curr" class="col-span-2 px-1.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
+              class="col-span-12 sm:col-span-5 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+            <input id="ta-other-amount" type="number" step="any" required placeholder="金額（負債填負數）"
+              class="col-span-6 sm:col-span-3 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+            <select id="ta-other-curr" class="col-span-3 sm:col-span-2 px-1.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
               <option value="TWD">TWD</option>
               <option value="USD">USD</option>
             </select>
-            <button type="submit" class="col-span-2 px-2 py-1.5 rounded-lg text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition">新增</button>
+            <button type="submit" class="col-span-3 sm:col-span-2 px-2 py-1.5 rounded-lg text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition">新增</button>
           </form>
           <div id="ta-other-list" class="space-y-1.5"></div>
         </div>
@@ -1504,6 +1538,8 @@
     let usColorMode = safeGetStorage(STORAGE_KEY_COLOR) !== 'tw';
     const STORAGE_KEY_DISPLAY_CURR = 'tm_display_curr_v2';
     let displayCurrency = safeGetStorage(STORAGE_KEY_DISPLAY_CURR) || 'TWD';
+    const STORAGE_KEY_CARD1_MODE = 'tm_card1_mode_v1';
+    let card1Mode = safeGetStorage(STORAGE_KEY_CARD1_MODE) || 'networth'; // 'networth' | 'stocks'
     const STORAGE_KEY_MARKET_FILTER = 'tm_market_filter_v1';
     let marketFilter = safeGetStorage(STORAGE_KEY_MARKET_FILTER) || 'ALL';
     const STORAGE_KEY_HIDE_AMOUNTS = 'tm_hide_amounts_v1';
@@ -1747,7 +1783,13 @@
         : 0;
       const netWorthTWD = grandTotalTWD + cashTwd + (cashUsd * safeFx) + otherAssetsTwd;
       const netWorthUSD = netWorthTWD / safeFx;
-      const netWorthEl = document.getElementById('stat-net-worth');
+      const card1LabelEl = document.getElementById('card1-mode-label');
+      const card1SubEl = document.getElementById('stat-total-sub');
+      const showNetWorth = card1Mode !== 'stocks';
+      if (card1LabelEl) card1LabelEl.textContent = showNetWorth ? '總資產' : '股票市值';
+
+      const mainTWD = showNetWorth ? netWorthTWD : grandTotalTWD;
+      const mainUSD = showNetWorth ? netWorthUSD : grandTotalUSD;
 
       if (hideAmounts) {
         if (usTwdEl) usTwdEl.textContent = '••••••';
@@ -1755,14 +1797,14 @@
         if (twTwdEl) twTwdEl.textContent = '••••••';
         if (twSubEl) twSubEl.textContent = '';
         if (grandEl) grandEl.textContent = '••••••';
-        if (netWorthEl) netWorthEl.textContent = '••••••';
+        if (card1SubEl) card1SubEl.textContent = '';
       } else {
         if (usTwdEl) usTwdEl.textContent = formatTWD(usTotalTWD);
         if (usUsdEl) usUsdEl.textContent = `(${formatUSD(usTotalUSD)})`;
         if (twTwdEl) twTwdEl.textContent = formatTWD(twTotalTWD);
         if (twSubEl) twSubEl.textContent = `(${formatUSD(twTotalUSD)})`;
-        if (grandEl) grandEl.textContent = displayCurrency === 'TWD' ? formatTWD(grandTotalTWD) : formatUSD(grandTotalUSD);
-        if (netWorthEl) netWorthEl.textContent = displayCurrency === 'TWD' ? formatTWD(netWorthTWD) : formatUSD(netWorthUSD);
+        if (grandEl) grandEl.textContent = displayCurrency === 'TWD' ? formatTWD(mainTWD) : formatUSD(mainUSD);
+        if (card1SubEl) card1SubEl.textContent = displayCurrency === 'TWD' ? `(${formatUSD(mainUSD)})` : `(${formatTWD(mainTWD)})`;
       }
 
       const visMV = visibleActive.reduce((s, d) => s + getMarketValue(d), 0);
@@ -1856,6 +1898,9 @@
       recordDailySnapshot(false);
       if (typeof xirrModal !== 'undefined' && xirrModal && !xirrModal.classList.contains('hidden')) {
         renderXirrModal();
+      }
+      if (typeof totalAssetsModal !== 'undefined' && totalAssetsModal && !totalAssetsModal.classList.contains('hidden')) {
+        renderTotalAssetsModal();
       }
     }
 
@@ -2169,8 +2214,10 @@
       const totalVisMV = activeVis.reduce((sum, d) => sum + getMarketValue(d), 0);
 
       const rankingStage = document.getElementById('ranking-stage');
+      const sparkBtn = document.getElementById('btn-toggle-sparklines');
       if (viewMode === 'ranking') {
         stageEl.classList.add('hidden');
+        if (sparkBtn) sparkBtn.classList.add('hidden');
         if (rankingStage) {
           rankingStage.classList.remove('hidden');
           renderRankingView(activeVis, totalVisMV);
@@ -2179,6 +2226,7 @@
         return;
       } else {
         stageEl.classList.remove('hidden');
+        if (sparkBtn) sparkBtn.classList.remove('hidden');
         if (rankingStage) rankingStage.classList.add('hidden');
       }
 
@@ -2239,7 +2287,7 @@
             </div>
           `;
         } else if (tileW < 96 || tileH < 86) {
-          // Narrow or compact vertical tile: stack vertically so ticker NEVER truncates to S... or T.
+          // Narrow or compact vertical tile: keep clean without sparkline clutter
           const showPnl = tileH >= 64 && tileW >= 54;
           const symSize = tileW < 64 ? 'text-[11px]' : 'text-xs sm:text-sm';
           const pctSize = tileW < 64 ? 'text-[10px]' : 'text-[11px] sm:text-xs';
@@ -2252,20 +2300,29 @@
           `;
         } else if (tileW < 145 || tileH < 110) {
           // Medium holdings
+          const sparkBox = (tileW >= 96 && tileH >= 96) ? buildTileSparklineSvg(item, colors, tileW - 20, Math.min(34, Math.max(24, Math.round(tileH * 0.27)))) : '';
           tile.innerHTML = `
-            <div class="h-full w-full p-2.5 flex flex-col justify-center gap-0.5 overflow-hidden">
-              <div class="font-extrabold text-sm sm:text-base leading-tight truncate">${item.symbol}</div>
-              <div class="text-xs sm:text-sm font-bold leading-tight" style="color:${colors.sub}">${pctStr}</div>
-              ${pnlStr ? `<div class="text-[11px] sm:text-xs font-semibold truncate opacity-90" style="color:${colors.sub}">${pnlStr}</div>` : ''}
+            <div class="h-full w-full p-2.5 flex flex-col ${sparkBox ? 'justify-between' : 'justify-center'} gap-1 overflow-hidden">
+              <div class="flex flex-col gap-0.5 min-w-0">
+                <div class="font-extrabold text-sm sm:text-base leading-tight truncate">${item.symbol}</div>
+                <div class="text-xs sm:text-sm font-bold leading-tight" style="color:${colors.sub}">${pctStr}</div>
+                ${pnlStr ? `<div class="text-[11px] sm:text-xs font-semibold truncate opacity-90" style="color:${colors.sub}">${pnlStr}</div>` : ''}
+              </div>
+              ${sparkBox}
             </div>
           `;
         } else {
           // Large holdings
+          const sparkH = Math.min(54, Math.max(34, Math.round(tileH * 0.28)));
+          const sparkBox = buildTileSparklineSvg(item, colors, tileW - 28, sparkH);
           tile.innerHTML = `
-            <div class="h-full w-full p-3.5 flex flex-col justify-center gap-1 overflow-hidden">
-              <div class="font-extrabold text-lg sm:text-xl leading-tight tracking-tight truncate">${item.symbol}</div>
-              <div class="text-sm sm:text-base font-bold leading-tight" style="color:${colors.sub}">${pctStr}</div>
-              ${pnlStr ? `<div class="text-xs sm:text-sm font-semibold truncate opacity-90" style="color:${colors.sub}">${pnlStr}</div>` : ''}
+            <div class="h-full w-full p-3.5 flex flex-col ${sparkBox ? 'justify-between' : 'justify-center'} gap-1.5 overflow-hidden">
+              <div class="flex flex-col gap-0.5 min-w-0">
+                <div class="font-extrabold text-lg sm:text-xl leading-tight tracking-tight truncate">${item.symbol}</div>
+                <div class="text-sm sm:text-base font-bold leading-tight" style="color:${colors.sub}">${pctStr}</div>
+                ${pnlStr ? `<div class="text-xs sm:text-sm font-semibold truncate opacity-90" style="color:${colors.sub}">${pnlStr}</div>` : ''}
+              </div>
+              ${sparkBox}
             </div>
           `;
         }
@@ -2683,8 +2740,10 @@
       const remoteHasFlows = Array.isArray(parsed.cashFlows) && parsed.cashFlows.length > 0;
       const remoteHasCash = parsed.unusedCash && ((Number(parsed.unusedCash.twd) || 0) > 0 || (Number(parsed.unusedCash.usd) || 0) > 0);
       const remoteHasYears = parsed.yearlyEndAssets && Object.keys(parsed.yearlyEndAssets).length > 0;
-      const remoteHasAny = remoteHasFlows || remoteHasCash || remoteHasYears;
-      const localEmpty = localXirrTs === 0 && cashFlows.length === 0 && (Number(unusedCash.twd) || 0) === 0 && (Number(unusedCash.usd) || 0) === 0 && Object.keys(yearlyEndAssets).length === 0;
+      const remoteHasOther = Array.isArray(parsed.otherAssets) && parsed.otherAssets.length > 0;
+      const remoteHasAny = remoteHasFlows || remoteHasCash || remoteHasYears || remoteHasOther;
+      const localOtherEmpty = (typeof otherAssetsList === 'undefined' || !Array.isArray(otherAssetsList) || otherAssetsList.length === 0);
+      const localEmpty = localXirrTs === 0 && cashFlows.length === 0 && (Number(unusedCash.twd) || 0) === 0 && (Number(unusedCash.usd) || 0) === 0 && Object.keys(yearlyEndAssets).length === 0 && localOtherEmpty;
 
       if (forceOverwrite || (remoteXirrTs > localXirrTs) || (localEmpty && remoteHasAny)) {
         if (Array.isArray(parsed.cashFlows)) {
@@ -2744,7 +2803,7 @@
               const gistInp = document.getElementById('sync-gist-input');
               if (gistInp) gistInp.value = gistId;
               updateSyncBadge();
-              if (showSuccessToast) showToast('已建立私人雲端 Gist 並完成同步！');
+              if (showSuccessToast) showToast('已建立私人雲端 Gist！建議至設定下載 .json 備份檔');
               return true;
             }
           }
@@ -2843,10 +2902,12 @@
             }
 
             if (xirrSynced || historyMerged || watchlistSynced) {
+              renderSummary();
               if (!historyModal.classList.contains('hidden')) renderHistoryModal();
               if (typeof xirrModal !== 'undefined' && xirrModal && !xirrModal.classList.contains('hidden')) renderXirrModal();
+              if (typeof totalAssetsModal !== 'undefined' && totalAssetsModal && !totalAssetsModal.classList.contains('hidden')) renderTotalAssetsModal();
               if (typeof watchlistModal !== 'undefined' && watchlistModal && !watchlistModal.classList.contains('hidden')) renderWatchlistModal();
-              showToast(watchlistSynced ? '已從雲端同步最新觀察名單' : (xirrSynced ? '已從雲端同步最新年化報酬與資金紀錄' : '已從雲端補齊遺漏的每日資產紀錄'));
+              showToast(watchlistSynced ? '已從雲端同步最新觀察名單' : (xirrSynced ? '已從雲端同步最新年化報酬與資產現金紀錄' : '已從雲端補齊遺漏的每日資產紀錄'));
               return true;
             }
           }
@@ -2963,6 +3024,15 @@
           if (parsed.yearlyEndAssets && typeof parsed.yearlyEndAssets === 'object') {
             yearlyEndAssets = parsed.yearlyEndAssets;
             safeSetStorage(STORAGE_KEY_YEARLY_END, JSON.stringify(yearlyEndAssets));
+          }
+          if (Array.isArray(parsed.otherAssets)) {
+            otherAssetsList = parsed.otherAssets;
+            safeSetStorage(STORAGE_KEY_OTHER_ASSETS, JSON.stringify(otherAssetsList));
+          }
+          if (Array.isArray(parsed.watchlist)) {
+            watchlist = parsed.watchlist;
+            safeSetStorage(STORAGE_KEY_WATCHLIST, JSON.stringify(watchlist));
+            updateWatchlistBadge();
           }
           saveStocks();
           renderManageTable();
@@ -3468,6 +3538,7 @@
       updateStatusUI();
       fetchFxRate();
       fetchTwseQuotes();
+      fetchIntradaySparklines(false);
     }
 
     function updateStatusUI() {
@@ -5456,20 +5527,17 @@
     let editingCashFlowId = null;
 
     function syncCashInputsPrivacy() {
-      const twdInp = document.getElementById('xm-cash-twd');
-      const usdInp = document.getElementById('xm-cash-usd');
-      if (!twdInp || !usdInp) return;
-      if (hideAmounts) {
-        twdInp.type = 'password';
-        usdInp.type = 'password';
-        twdInp.readOnly = true;
-        usdInp.readOnly = true;
-      } else {
-        twdInp.type = 'number';
-        usdInp.type = 'number';
-        twdInp.readOnly = false;
-        usdInp.readOnly = false;
-      }
+      ['xm-cash-twd', 'xm-cash-usd', 'ta-cash-twd', 'ta-cash-usd'].forEach(id => {
+        const inp = document.getElementById(id);
+        if (!inp) return;
+        if (hideAmounts) {
+          inp.type = 'password';
+          inp.readOnly = true;
+        } else {
+          inp.type = 'number';
+          inp.readOnly = false;
+        }
+      });
     }
 
     function syncCfCurrencyFxField() {
@@ -6699,6 +6767,7 @@
 
       if (taCashTwdInp && document.activeElement !== taCashTwdInp) taCashTwdInp.value = cTwd || '';
       if (taCashUsdInp && document.activeElement !== taCashUsdInp) taCashUsdInp.value = cUsd || '';
+      if (typeof syncCashInputsPrivacy === 'function') syncCashInputsPrivacy();
 
       const segments = [
         { label: '美股', val: usTWD, color: '#2563eb' },
@@ -6752,18 +6821,28 @@
       renderTotalAssetsModal();
     }
 
-    if (btnOpenTotalAssets) {
-      btnOpenTotalAssets.addEventListener('click', () => {
-        totalAssetsModal.classList.remove('hidden');
-        renderTotalAssetsModal();
-        if (gistToken && gistId) {
-          pullFromGist(false).then(() => {
-            renderSummary();
-            renderTotalAssetsModal();
-          });
-        }
+    const openTotalAssetsHandler = () => {
+      totalAssetsModal.classList.remove('hidden');
+      renderTotalAssetsModal();
+      if (gistToken && gistId) {
+        pullFromGist(false).then(() => {
+          renderSummary();
+          renderTotalAssetsModal();
+        });
+      }
+    };
+    const btnCard1Mode = document.getElementById('btn-card1-mode');
+    if (btnCard1Mode) {
+      btnCard1Mode.addEventListener('click', () => {
+        card1Mode = card1Mode === 'stocks' ? 'networth' : 'stocks';
+        safeSetStorage(STORAGE_KEY_CARD1_MODE, card1Mode);
+        renderSummary();
       });
     }
+    if (btnOpenTotalAssets) {
+      btnOpenTotalAssets.addEventListener('click', openTotalAssetsHandler);
+    }
+
     if (btnCloseTotalAssets) {
       btnCloseTotalAssets.addEventListener('click', () => totalAssetsModal.classList.add('hidden'));
     }
@@ -6804,6 +6883,381 @@
           renderSummary();
           renderTotalAssetsModal();
         }
+      });
+    }
+
+    // 9. Full Local Settings & Data Backup / Restore (.json including API keys & Gist config)
+    const btnExportFullBackup = document.getElementById('btn-export-full-backup');
+    const btnImportFullBackup = document.getElementById('btn-import-full-backup');
+    const inputImportFullBackup = document.getElementById('input-import-full-backup');
+
+    function buildFullBackupObject() {
+      const storageDump = {};
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith('tm_')) {
+            storageDump[k] = localStorage.getItem(k);
+          }
+        }
+      } catch (e) {}
+      // Guarantee current in-memory values are captured even if a key wasn't saved yet
+      storageDump[STORAGE_KEY_STOCKS] = JSON.stringify(stocks);
+      storageDump[STORAGE_KEY_HISTORY] = JSON.stringify(assetHistory);
+      storageDump[STORAGE_KEY_CASHFLOWS] = JSON.stringify(cashFlows);
+      storageDump[STORAGE_KEY_UNUSED_CASH] = JSON.stringify(unusedCash);
+      storageDump[STORAGE_KEY_YEARLY_END] = JSON.stringify(yearlyEndAssets);
+      storageDump[STORAGE_KEY_OTHER_ASSETS] = JSON.stringify(otherAssetsList);
+      storageDump[STORAGE_KEY_WATCHLIST] = JSON.stringify(watchlist);
+      storageDump[STORAGE_KEY_PORTFOLIO_TS] = String(localPortfolioTs || Date.now());
+      storageDump[STORAGE_KEY_XIRR_TS] = String(localXirrTs || Date.now());
+      storageDump[STORAGE_KEY_WATCHLIST_TS] = String(localWatchlistTs || Date.now());
+      if (alpacaKeyId) storageDump[STORAGE_KEY_ALPACA_ID] = alpacaKeyId;
+      if (alpacaSecret) storageDump[STORAGE_KEY_ALPACA_SEC] = alpacaSecret;
+      if (apiKey) storageDump[STORAGE_KEY_API] = apiKey;
+      if (fugleKey) storageDump[STORAGE_KEY_FUGLE] = fugleKey;
+      if (activeProvider) storageDump[STORAGE_KEY_PROVIDER] = activeProvider;
+      if (gistToken) storageDump[STORAGE_KEY_GIST_TOKEN] = gistToken;
+      if (gistId) storageDump[STORAGE_KEY_GIST_ID] = gistId;
+      storageDump[STORAGE_KEY_COLOR] = usColorMode ? 'us' : 'tw';
+      storageDump[STORAGE_KEY_THEME] = darkMode ? 'dark' : 'light';
+      storageDump[STORAGE_KEY_DISPLAY_CURR] = displayCurrency;
+      storageDump[STORAGE_KEY_MARKET_FILTER] = marketFilter;
+      storageDump[STORAGE_KEY_HIDE_AMOUNTS] = hideAmounts ? '1' : '0';
+      if (Number.isFinite(usdTwdRate) && usdTwdRate > 0) storageDump[STORAGE_KEY_FX] = String(usdTwdRate);
+
+      const intervalSel = document.getElementById('select-interval');
+      return {
+        backupType: 'stock_treemap_full_backup',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        pollInterval: intervalSel ? intervalSel.value : '60',
+        storage: storageDump
+      };
+    }
+
+    function applyFullBackupObject(parsed) {
+      if (!parsed || typeof parsed !== 'object' || !parsed.storage || typeof parsed.storage !== 'object') {
+        showToast('備份檔格式不正確，請確認選擇的是本工具匯出的 .json 檔');
+        return false;
+      }
+      const dump = parsed.storage;
+      Object.keys(dump).forEach(k => {
+        if (k.startsWith('tm_') && dump[k] !== null && dump[k] !== undefined) {
+          safeSetStorage(k, String(dump[k]));
+        }
+      });
+
+      // Reload all in-memory credentials, preferences & datasets
+      apiKey = safeGetStorage(STORAGE_KEY_API) || '';
+      alpacaKeyId = safeGetStorage(STORAGE_KEY_ALPACA_ID) || '';
+      alpacaSecret = safeGetStorage(STORAGE_KEY_ALPACA_SEC) || '';
+      fugleKey = safeGetStorage(STORAGE_KEY_FUGLE) || '';
+      activeProvider = safeGetStorage(STORAGE_KEY_PROVIDER) || ((alpacaKeyId && alpacaSecret) ? 'alpaca' : (apiKey ? 'finnhub' : 'alpaca'));
+      gistToken = safeGetStorage(STORAGE_KEY_GIST_TOKEN) || '';
+      gistId = safeGetStorage(STORAGE_KEY_GIST_ID) || '';
+
+      usColorMode = safeGetStorage(STORAGE_KEY_COLOR) !== 'tw';
+      darkMode = safeGetStorage(STORAGE_KEY_THEME) === 'dark';
+      displayCurrency = safeGetStorage(STORAGE_KEY_DISPLAY_CURR) || 'TWD';
+      marketFilter = safeGetStorage(STORAGE_KEY_MARKET_FILTER) || 'ALL';
+      hideAmounts = safeGetStorage(STORAGE_KEY_HIDE_AMOUNTS) === '1';
+      const restoredFx = parseFloat(safeGetStorage(STORAGE_KEY_FX));
+      if (Number.isFinite(restoredFx) && restoredFx > 15 && restoredFx < 60) usdTwdRate = restoredFx;
+
+      try { const s = JSON.parse(safeGetStorage(STORAGE_KEY_STOCKS) || '[]'); if (Array.isArray(s) && s.length > 0) stocks = s; } catch (e) {}
+      try { const h = JSON.parse(safeGetStorage(STORAGE_KEY_HISTORY) || '[]'); if (Array.isArray(h)) assetHistory = h; } catch (e) {}
+      try { const f = JSON.parse(safeGetStorage(STORAGE_KEY_CASHFLOWS) || '[]'); if (Array.isArray(f)) cashFlows = f; } catch (e) {}
+      try { const c = JSON.parse(safeGetStorage(STORAGE_KEY_UNUSED_CASH) || '{}'); if (c && typeof c === 'object') unusedCash = { twd: Number(c.twd) || 0, usd: Number(c.usd) || 0 }; } catch (e) {}
+      try { const y = JSON.parse(safeGetStorage(STORAGE_KEY_YEARLY_END) || '{}'); if (y && typeof y === 'object') yearlyEndAssets = y; } catch (e) {}
+      try { const o = JSON.parse(safeGetStorage(STORAGE_KEY_OTHER_ASSETS) || '[]'); if (Array.isArray(o)) otherAssetsList = o; } catch (e) {}
+      try { const w = JSON.parse(safeGetStorage(STORAGE_KEY_WATCHLIST) || '[]'); if (Array.isArray(w)) watchlist = w; } catch (e) {}
+
+      localPortfolioTs = parseInt(safeGetStorage(STORAGE_KEY_PORTFOLIO_TS) || '0', 10) || Date.now();
+      localXirrTs = Number(safeGetStorage(STORAGE_KEY_XIRR_TS)) || Date.now();
+      localWatchlistTs = Number(safeGetStorage(STORAGE_KEY_WATCHLIST_TS)) || Date.now();
+
+      const intervalSel = document.getElementById('select-interval');
+      if (intervalSel && parsed.pollInterval !== undefined) intervalSel.value = String(parsed.pollInterval);
+
+      // Refresh UI theme, labels, badges & live data
+      document.body.classList.toggle('dark-mode', darkMode);
+      const themeBtn = document.getElementById('btn-theme-mode');
+      if (themeBtn) themeBtn.textContent = darkMode ? '深色模式' : '淺色模式';
+      const colorBtn = document.getElementById('btn-color-mode');
+      if (colorBtn) colorBtn.textContent = usColorMode ? '美股配色 (紅跌綠漲)' : '台股配色 (紅漲綠跌)';
+      const hideBtn = document.getElementById('btn-hide-amounts');
+      if (hideBtn) hideBtn.textContent = hideAmounts ? '顯示金額' : '隱藏金額';
+      const currBtn = document.getElementById('btn-display-currency');
+      if (currBtn) currBtn.textContent = displayCurrency;
+
+      updateMarketFilterUI();
+      updateStatusUI();
+      updateSyncBadge();
+      updateWatchlistBadge();
+      renderTreemap();
+      syncNewsWithHoldings();
+      fetchFxRate();
+      if (hasActiveQuotesAuth()) {
+        startPolling();
+        fetchAllQuotes();
+      }
+      if (gistToken && gistId) pullFromGist(false);
+      showToast('已一鍵還原完整設定、API 金鑰與所有資產紀錄！');
+      return true;
+    }
+
+    if (btnExportFullBackup) {
+      btnExportFullBackup.addEventListener('click', () => {
+        const data = buildFullBackupObject();
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateStr = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `stock-treemap-backup-${dateStr}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('已下載完整設定備份檔 (.json)');
+      });
+    }
+
+    if (btnImportFullBackup && inputImportFullBackup) {
+      btnImportFullBackup.addEventListener('click', () => {
+        inputImportFullBackup.value = '';
+        inputImportFullBackup.click();
+      });
+      inputImportFullBackup.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || ''));
+            if (applyFullBackupObject(parsed)) {
+              const pop = document.getElementById('settings-popover');
+              if (pop) pop.classList.add('hidden');
+            }
+          } catch (err) {
+            showToast('無法讀取此檔案，請確認為有效的 JSON 備份檔');
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+    }
+
+    // 10. Intraday Price Sparklines on Treemap Tiles (Alpaca 15Min + Fugle 15Min + Demo Preview)
+    const STORAGE_KEY_SHOW_SPARK = 'tm_show_sparklines_v1';
+    const STORAGE_KEY_SPARK_CACHE = 'tm_sparklines_v1';
+    let showSparklines = safeGetStorage(STORAGE_KEY_SHOW_SPARK) !== '0';
+    let lastSparkFetchMs = 0;
+    let isFetchingSparks = false;
+    let sparklineMap = (() => {
+      try {
+        const raw = safeGetStorage(STORAGE_KEY_SPARK_CACHE);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.data && (Date.now() - (parsed.ts || 0) < 12 * 3600 * 1000)) {
+          return parsed.data;
+        }
+      } catch (e) {}
+      return {};
+    })();
+
+    function updateSparkToggleUI() {
+      const btn = document.getElementById('btn-toggle-sparklines');
+      if (!btn) return;
+      if (showSparklines) {
+        btn.className = 'spark-on inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition';
+        btn.innerHTML = '<span>📈 今日走勢</span>';
+      } else {
+        btn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-500 text-xs font-medium transition';
+        btn.innerHTML = '<span>📈 走勢關</span>';
+      }
+    }
+
+    function getDemoSparkPoints(item) {
+      const pct = Number(item.pct) || 0;
+      const base = 100;
+      const end = base * (1 + pct / 100);
+      let seed = 0;
+      for (let i = 0; i < item.symbol.length; i++) seed = (seed * 31 + item.symbol.charCodeAt(i)) % 997;
+      const n = 18;
+      const pts = [];
+      for (let i = 0; i <= n; i++) {
+        const t = i / n;
+        const wave = Math.sin(t * Math.PI * (2 + (seed % 3)) + seed) * (0.35 + Math.abs(pct) * 0.12) * Math.sin(t * Math.PI);
+        const jitter = Math.cos(t * Math.PI * (5 + (seed % 4)) + seed * 0.5) * 0.18 * Math.sin(t * Math.PI);
+        pts.push(base + (end - base) * t + wave + jitter);
+      }
+      return { pts, prevClose: base };
+    }
+
+    function buildTileSparklineSvg(item, colors, boxW = 120, boxH = 38) {
+      if (!showSparklines) return '';
+      const entry = sparklineMap[item.symbol];
+      let pts = null;
+      let prevClose = null;
+
+      if (entry && Array.isArray(entry.pts) && entry.pts.length >= 2) {
+        pts = [...entry.pts];
+        if (typeof item.price === 'number' && item.price > 0) {
+          const last = pts[pts.length - 1];
+          if (Math.abs(last - item.price) / Math.max(last, 0.01) > 0.0001) {
+            pts.push(item.price);
+          }
+        }
+        prevClose = (typeof item.pc === 'number' && item.pc > 0) ? item.pc : (entry.prevClose || pts[0]);
+      } else if (!hasActiveQuotesAuth()) {
+        const demo = getDemoSparkPoints(item);
+        pts = demo.pts;
+        prevClose = demo.prevClose;
+      }
+
+      if (!pts || pts.length < 2) return '';
+
+      const W = Math.max(60, Math.round(boxW - 12));
+      const H = Math.max(22, Math.round(boxH - 8));
+      const padX = 4;
+      const padY = 4;
+
+      let minVal = Math.min(...pts, prevClose || pts[0]);
+      let maxVal = Math.max(...pts, prevClose || pts[0]);
+      if (maxVal - minVal < 1e-6) { minVal -= 1; maxVal += 1; }
+      const rangePad = (maxVal - minVal) * 0.08;
+      minVal -= rangePad;
+      maxVal += rangePad;
+      const span = maxVal - minVal;
+
+      const mapX = (i) => Number((padX + (i / (pts.length - 1)) * (W - padX * 2)).toFixed(1));
+      const mapY = (v) => Number((H - padY - ((v - minVal) / span) * (H - padY * 2)).toFixed(1));
+      const coords = pts.map((v, i) => [mapX(i), mapY(v)]);
+
+      // Smooth quadratic Bezier path (Apple Stocks style)
+      let dLine = `M ${coords[0][0]} ${coords[0][1]}`;
+      for (let i = 1; i < coords.length - 1; i++) {
+        const mx = Number(((coords[i][0] + coords[i + 1][0]) / 2).toFixed(1));
+        const my = Number(((coords[i][1] + coords[i + 1][1]) / 2).toFixed(1));
+        dLine += ` Q ${coords[i][0]} ${coords[i][1]}, ${mx} ${my}`;
+      }
+      const lastPt = coords[coords.length - 1];
+      dLine += ` L ${lastPt[0]} ${lastPt[1]}`;
+      const dArea = `${dLine} L ${lastPt[0]} ${H} L ${coords[0][0]} ${H} Z`;
+      const baseY = mapY(prevClose || pts[0]);
+
+      const pctVal = Number(item.pct) || 0;
+      const isZero = Math.abs(pctVal) < 0.005;
+      const useGreen = usColorMode ? pctVal > 0 : pctVal < 0;
+      const isDarkTile = colors.text === '#ffffff';
+
+      // Clean frosted inset mini-card so the vivid trend color pops naturally on every tile
+      const boxBg = isDarkTile ? 'rgba(15, 23, 42, 0.22)' : 'rgba(255, 255, 255, 0.56)';
+      const strokeColor = isDarkTile
+        ? '#ffffff'
+        : (isZero ? '#475569' : (useGreen ? '#059669' : '#dc2626'));
+      const gradId = `sg_${item.symbol.replace(/[^a-zA-Z0-9]/g, '')}_${W}`;
+
+      return `
+        <div class="w-full rounded-lg px-1.5 py-1 pointer-events-none shrink-0" style="background:${boxBg};height:${boxH}px;">
+          <svg class="w-full h-full block overflow-visible" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+            <defs>
+              <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="${strokeColor}" stop-opacity="${isDarkTile ? '0.32' : '0.24'}" />
+                <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.01" />
+              </linearGradient>
+            </defs>
+            <line x1="${padX}" y1="${baseY}" x2="${W - padX}" y2="${baseY}" stroke="${strokeColor}" stroke-opacity="0.32" stroke-width="1" stroke-dasharray="3 2.5" />
+            <path d="${dArea}" fill="url(#${gradId})" />
+            <path d="${dLine}" fill="none" stroke="${strokeColor}" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="${lastPt[0]}" cy="${lastPt[1]}" r="2.4" fill="${strokeColor}" />
+          </svg>
+        </div>`;
+    }
+
+    async function fetchIntradaySparklines(force = false) {
+      if (!showSparklines || isFetchingSparks || !hasActiveQuotesAuth()) return;
+      if (!force && (Date.now() - lastSparkFetchMs < 180000)) return;
+      isFetchingSparks = true;
+      let updated = false;
+
+      // 1) US Intraday 15Min Bars via Alpaca (last 4 days -> slice latest ET session so weekends/holidays still render)
+      const usStocks = stocks.filter(s => getCurrency(s) === 'USD' && (Number(s.shares) || 0) > 0);
+      if (usStocks.length > 0 && activeProvider === 'alpaca' && alpacaKeyId && alpacaSecret) {
+        try {
+          const symsCsv = usStocks.map(s => encodeURIComponent(s.symbol)).join(',');
+          const startIso = new Date(Date.now() - 4 * 86400 * 1000).toISOString();
+          const headers = {
+            'APCA-API-KEY-ID': alpacaKeyId,
+            'APCA-API-SECRET-KEY': alpacaSecret,
+            'Accept': 'application/json'
+          };
+          let res = await fetch(`https://data.alpaca.markets/v2/stocks/bars?symbols=${symsCsv}&timeframe=15Min&start=${encodeURIComponent(startIso)}&limit=1000&adjustment=raw&feed=iex`, { headers }).catch(() => null);
+          if (!res || !res.ok) {
+            res = await fetch(`https://data.alpaca.markets/v2/stocks/bars?symbols=${symsCsv}&timeframe=15Min&start=${encodeURIComponent(startIso)}&limit=1000&adjustment=raw`, { headers }).catch(() => null);
+          }
+          if (res && res.ok) {
+            const data = await res.json();
+            const barsBySym = (data && data.bars) ? data.bars : {};
+            const etFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
+            Object.keys(barsBySym).forEach(sym => {
+              const arr = barsBySym[sym];
+              if (!Array.isArray(arr) || arr.length < 2) return;
+              const lastDate = etFmt.format(new Date(arr[arr.length - 1].t));
+              let sessionBars = arr.filter(b => etFmt.format(new Date(b.t)) === lastDate);
+              if (sessionBars.length < 3) sessionBars = arr.slice(-26);
+              const pts = sessionBars.map(b => Number(b.c)).filter(v => Number.isFinite(v) && v > 0);
+              if (pts.length >= 2) {
+                sparklineMap[sym] = { pts, prevClose: Number(sessionBars[0].o) || pts[0] };
+                updated = true;
+              }
+            });
+          }
+        } catch (e) {}
+      }
+
+      // 2) TW Intraday 15Min Candles via Fugle
+      const twStocks = stocks.filter(s => getCurrency(s) === 'TWD' && (Number(s.shares) || 0) > 0);
+      if (twStocks.length > 0 && fugleKey) {
+        for (let i = 0; i < twStocks.length; i++) {
+          const item = twStocks[i];
+          const code = item.symbol.replace(/\.(TW|TWO)$/i, '').trim();
+          try {
+            const res = await fetch(`https://api.fugle.tw/marketdata/v1.0/stock/intraday/candles/${encodeURIComponent(code)}?timeframe=15`, {
+              headers: { 'X-API-KEY': fugleKey, 'Accept': 'application/json' }
+            });
+            if (res.ok) {
+              const data = await res.json();
+              const arr = (data && Array.isArray(data.data)) ? data.data : [];
+              const pts = arr.map(b => Number(b.close)).filter(v => Number.isFinite(v) && v > 0);
+              if (pts.length >= 2) {
+                sparklineMap[item.symbol] = { pts, prevClose: item.pc || Number(arr[0].open) || pts[0] };
+                updated = true;
+              }
+            }
+          } catch (e) {}
+          if (i < twStocks.length - 1) await new Promise(r => setTimeout(r, 60));
+        }
+      }
+
+      isFetchingSparks = false;
+      lastSparkFetchMs = Date.now();
+      if (updated) {
+        safeSetStorage(STORAGE_KEY_SPARK_CACHE, JSON.stringify({ ts: lastSparkFetchMs, data: sparklineMap }));
+        if (viewMode === 'treemap') renderTreemap();
+      }
+    }
+
+    const btnToggleSparklines = document.getElementById('btn-toggle-sparklines');
+    if (btnToggleSparklines) {
+      updateSparkToggleUI();
+      btnToggleSparklines.addEventListener('click', () => {
+        showSparklines = !showSparklines;
+        safeSetStorage(STORAGE_KEY_SHOW_SPARK, showSparklines ? '1' : '0');
+        updateSparkToggleUI();
+        renderTreemap();
+        if (showSparklines) fetchIntradaySparklines(false);
       });
     }
 
