@@ -647,7 +647,7 @@
       <div class="px-5 py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50 rounded-b-2xl">
         <div class="flex items-center gap-3">
           <button id="mm-reset" type="button" class="text-xs text-slate-500 hover:text-slate-900 font-medium">
-            恢復預設 21 檔
+            載入示範範例
           </button>
           <span class="text-slate-300">|</span>
           <button id="mm-export-code" type="button" class="text-xs text-blue-600 hover:underline font-medium">
@@ -1427,29 +1427,11 @@
   </div>
 
   <script>
-    // Default 21 tickers with exact share counts & market values from user screenshot
+    // Privacy-safe generic demo tickers (real portfolio loads from localStorage / private Gist / JSON backup)
     const DEFAULT_STOCKS = [
-      { symbol: 'QQQ',  name: 'Invesco QQQ Trust, Series 1', shares: 69.95918, price: 663.99, isLivePrice: false, pct: -2.67, change: null, high: null, low: null, pc: null, color: '#1d4ed8' },
-      { symbol: 'IVV',  name: 'iShares Core S&P 500 ETF',    shares: 47.10354, price: 742.62, isLivePrice: false, pct: -1.89, change: null, high: null, low: null, pc: null, color: '#0f172a' },
-      { symbol: 'MSFT', name: '微軟',                         shares: 41.20085, price: 514.36, isLivePrice: false, pct: -1.12, change: null, high: null, low: null, pc: null, color: '#0284c7' },
-      { symbol: 'TSLA', name: '特斯拉汽車',                   shares: 51,       price: 381.51, isLivePrice: false, pct: -2.69, change: null, high: null, low: null, pc: null, color: '#dc2626' },
-      { symbol: 'AMZN', name: '亞馬遜公司',                   shares: 54,       price: 259.20, isLivePrice: false, pct: -3.34, change: null, high: null, low: null, pc: null, color: '#d97706' },
-      { symbol: 'PLTR', name: '帕蘭泰爾技術公司',             shares: 85,       price: 160.33, isLivePrice: false, pct: -4.52, change: null, high: null, low: null, pc: null, color: '#111827' },
-      { symbol: 'META', name: 'Meta',                         shares: 21.08903, price: 620.89, isLivePrice: false, pct: -2.38, change: null, high: null, low: null, pc: null, color: '#2563eb' },
-      { symbol: 'GOOG', name: 'Alphabet',                     shares: 41.05168, price: 280.74, isLivePrice: false, pct: -3.85, change: null, high: null, low: null, pc: null, color: '#059669' },
-      { symbol: 'SPCX', name: 'SpaceX',                       shares: 65,       price: 138.49, isLivePrice: false, pct: -1.26, change: null, high: null, low: null, pc: null, color: '#1e293b' },
-      { symbol: 'NVDA', name: 'NVIDIA',                       shares: 52.11013, price: 157.92, isLivePrice: false, pct: -4.12, change: null, high: null, low: null, pc: null, color: '#65a30d' },
-      { symbol: 'TQQQ', name: 'ProShares UltraPro QQQ',       shares: 80.59477, price: 53.53,  isLivePrice: false, pct: -8.06, change: null, high: null, low: null, pc: null, color: '#0284c7' },
-      { symbol: 'FBTC', name: 'Fidelity Wise Origin Bitcoin', shares: 71,       price: 56.43,  isLivePrice: false, pct: -5.61, change: null, high: null, low: null, pc: null, color: '#15803d' },
-      { symbol: 'SE',   name: 'Sea Limited',                  shares: 41,       price: 70.50,  isLivePrice: false, pct: -4.97, change: null, high: null, low: null, pc: null, color: '#ea580c' },
-      { symbol: 'NVDL', name: 'GraniteShares 2x Long NVDA',   shares: 125,      price: 16.72,  isLivePrice: false, pct: -8.30, change: null, high: null, low: null, pc: null, color: '#18181b' },
-      { symbol: 'GGLL', name: 'Direxion Daily GOOGL 2X',      shares: 17,       price: 64.61,  isLivePrice: false, pct: -8.15, change: null, high: null, low: null, pc: null, color: '#0369a1' },
-      { symbol: 'AAPL', name: 'Apple',                        shares: 1.03253,  price: 351.09, isLivePrice: false, pct: -0.98, change: null, high: null, low: null, pc: null, color: '#18181b' },
-      { symbol: 'UPRO', name: 'ProShares UltraPro S&P500',    shares: 1.04883,  price: 130.17, isLivePrice: false, pct: -5.65, change: null, high: null, low: null, pc: null, color: '#0284c7' },
-      { symbol: 'U',    name: 'Unity Software',               shares: 1,        price: 51.65,  isLivePrice: false, pct: -1.76, change: null, high: null, low: null, pc: null, color: '#27272a' },
-      { symbol: 'TSLL', name: 'Direxion Daily TSLA 2X',       shares: 1.52601,  price: 9.90,   isLivePrice: false, pct: -5.50, change: null, high: null, low: null, pc: null, color: '#0369a1' },
-      { symbol: 'FLG',  name: 'Flagstar Financial',           shares: 1.00738,  price: 10.36,  isLivePrice: false, pct: -0.76, change: null, high: null, low: null, pc: null, color: '#ca8a04' },
-      { symbol: 'TDOC', name: 'Teladoc Health',               shares: 1,        price: 8.70,   isLivePrice: false, pct: -1.08, change: null, high: null, low: null, pc: null, color: '#4f46e5' }
+      { symbol: 'AAPL', name: 'Apple (示範)',  shares: 10,   price: 220.00, isLivePrice: false, pct: 1.25,  change: null, high: null, low: null, pc: null, color: '#18181b' },
+      { symbol: 'MSFT', name: '微軟 (示範)',    shares: 10,   price: 420.00, isLivePrice: false, pct: -0.65, change: null, high: null, low: null, pc: null, color: '#0284c7' },
+      { symbol: '0050', name: '元大台灣50 (示範)', shares: 1000, price: 195.00, isLivePrice: false, pct: 0.85,  change: null, high: null, low: null, pc: null, color: '#1d4ed8', market: 'TW' }
     ];
 
     const KNOWN_TW_ETFS = {
