@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Version: v1.2 -->
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
@@ -1429,9 +1430,21 @@
   <script>
     // Privacy-safe generic demo tickers (real portfolio loads from localStorage / private Gist / JSON backup)
     const DEFAULT_STOCKS = [
-      { symbol: 'AAPL', name: 'Apple (示範)',  shares: 10,   price: 220.00, isLivePrice: false, pct: 1.25,  change: null, high: null, low: null, pc: null, color: '#18181b' },
-      { symbol: 'MSFT', name: '微軟 (示範)',    shares: 10,   price: 420.00, isLivePrice: false, pct: -0.65, change: null, high: null, low: null, pc: null, color: '#0284c7' },
-      { symbol: '0050', name: '元大台灣50 (示範)', shares: 1000, price: 195.00, isLivePrice: false, pct: 0.85,  change: null, high: null, low: null, pc: null, color: '#1d4ed8', market: 'TW' }
+      { symbol: '0050', name: '元大台灣50 (示範)', shares: 2500, price: 195.00, isLivePrice: false, pct: 0.65,  change: null, high: null, low: null, pc: null, color: '#1d4ed8', market: 'TW' },
+      { symbol: 'VOO',  name: 'Vanguard S&P 500 (示範)', shares: 20, price: 540.00, isLivePrice: false, pct: 0.48,  change: null, high: null, low: null, pc: null, color: '#0f172a' },
+      { symbol: 'QQQ',  name: 'Invesco QQQ (示範)', shares: 18, price: 510.00, isLivePrice: false, pct: -0.32, change: null, high: null, low: null, pc: null, color: '#1d4ed8' },
+      { symbol: 'AAPL', name: 'Apple (示範)',      shares: 30,   price: 225.00, isLivePrice: false, pct: 1.15,  change: null, high: null, low: null, pc: null, color: '#18181b' },
+      { symbol: 'MSFT', name: '微軟 (示範)',       shares: 15,   price: 420.00, isLivePrice: false, pct: 0.92,  change: null, high: null, low: null, pc: null, color: '#0284c7' },
+      { symbol: 'NVDA', name: 'NVIDIA (示範)',     shares: 40,   price: 135.00, isLivePrice: false, pct: -1.35, change: null, high: null, low: null, pc: null, color: '#65a30d' },
+      { symbol: 'AMZN', name: 'Amazon (示範)',     shares: 25,   price: 200.00, isLivePrice: false, pct: -0.18, change: null, high: null, low: null, pc: null, color: '#d97706' },
+      { symbol: 'GOOG', name: 'Alphabet (示範)',   shares: 25,   price: 180.00, isLivePrice: false, pct: 0.54,  change: null, high: null, low: null, pc: null, color: '#059669' },
+      { symbol: 'META', name: 'Meta (示範)',       shares: 7,    price: 580.00, isLivePrice: false, pct: 0.43,  change: null, high: null, low: null, pc: null, color: '#2563eb' },
+      { symbol: 'TSLA', name: 'Tesla (示範)',      shares: 10,   price: 350.00, isLivePrice: false, pct: -1.15, change: null, high: null, low: null, pc: null, color: '#dc2626' },
+      { symbol: 'AVGO', name: 'Broadcom (示範)',   shares: 15,   price: 210.00, isLivePrice: false, pct: 1.42,  change: null, high: null, low: null, pc: null, color: '#b91c1c' },
+      { symbol: '2330', name: '台積電 (示範)',     shares: 80,   price: 1050.0, isLivePrice: false, pct: 0.95,  change: null, high: null, low: null, pc: null, color: '#1e293b', market: 'TW' },
+      { symbol: 'NFLX', name: 'Netflix (示範)',    shares: 2,    price: 880.00, isLivePrice: false, pct: -0.64, change: null, high: null, low: null, pc: null, color: '#dc2626' },
+      { symbol: 'AMD',  name: 'AMD (示範)',        shares: 10,   price: 130.00, isLivePrice: false, pct: -0.88, change: null, high: null, low: null, pc: null, color: '#0f172a' },
+      { symbol: 'BRK.B', name: 'Berkshire (示範)', shares: 2,    price: 450.00, isLivePrice: false, pct: 0.22,  change: null, high: null, low: null, pc: null, color: '#334155' }
     ];
 
     const KNOWN_TW_ETFS = {
@@ -2268,8 +2281,42 @@
               <span class="shrink-0 font-bold" style="color:${colors.sub}">${pctStr}</span>
             </div>
           `;
-        } else if (tileW < 96 || tileH < 86) {
-          // Narrow or compact vertical tile: keep clean without sparkline clutter
+        } else if (tileW >= 96 && tileH >= 46 && tileH < 82) {
+          // Wide-but-short horizontal tile (e.g. SPCX, NVDA, UPRO, NFLX, AMD): left text + right mini sparkline
+          const showPnl = tileH >= 64 && tileW >= 116;
+          const estLeftW = showPnl ? 62 : 48;
+          const sparkW = Math.max(40, Math.round(tileW - estLeftW - 18));
+          const sparkH = Math.min(36, Math.max(20, Math.round(tileH - 16)));
+          const sparkBox = buildTileSparklineSvg(item, colors, sparkW, sparkH);
+          tile.innerHTML = `
+            <div class="h-full w-full px-2 py-1.5 flex items-center justify-between gap-1.5 overflow-hidden">
+              <div class="flex flex-col justify-center gap-0 shrink-0">
+                <div class="text-[11px] sm:text-xs font-extrabold leading-tight tracking-tight whitespace-nowrap">${item.symbol}</div>
+                <div class="text-[10px] sm:text-[11px] font-bold leading-tight whitespace-nowrap" style="color:${colors.sub}">${pctStr}</div>
+                ${(showPnl && pnlStr) ? `<div class="text-[10px] font-semibold leading-tight tracking-tighter whitespace-nowrap opacity-90" style="color:${colors.sub}">${pnlStr}</div>` : ''}
+              </div>
+              ${sparkBox ? `<div class="flex-1 min-w-[36px] flex items-center">${sparkBox}</div>` : ''}
+            </div>
+          `;
+        } else if (tileW >= 54 && tileW < 74 && tileH >= 86) {
+          // Narrow-tall vertical tile (e.g. 2330): compact text on top + mini sparkline at bottom
+          const showPnl = tileH >= 96 && tileW >= 58;
+          const estTextH = showPnl ? 42 : 30;
+          const availSparkH = Math.floor(tileH - 14 - estTextH - 4);
+          const sparkH = Math.min(30, availSparkH);
+          const sparkBox = (availSparkH >= 18) ? buildTileSparklineSvg(item, colors, tileW - 12, sparkH) : '';
+          tile.innerHTML = `
+            <div class="h-full w-full px-1.5 py-1.5 flex flex-col ${sparkBox ? 'justify-between' : 'justify-center'} gap-1 overflow-hidden">
+              <div class="flex flex-col gap-0 min-w-0 shrink-0">
+                <div class="text-xs font-extrabold leading-tight tracking-tight truncate">${item.symbol}</div>
+                <div class="text-[10px] font-bold leading-tight truncate" style="color:${colors.sub}">${pctStr}</div>
+                ${(showPnl && pnlStr) ? `<div class="text-[9.5px] font-semibold leading-tight tracking-tighter truncate opacity-90" style="color:${colors.sub}">${pnlStr}</div>` : ''}
+              </div>
+              ${sparkBox}
+            </div>
+          `;
+        } else if (tileW < 74 || tileH < 82) {
+          // Truly small or narrow tile: keep clean without sparkline clutter
           const showPnl = tileH >= 64 && tileW >= 54;
           const symSize = tileW < 64 ? 'text-[11px]' : 'text-xs sm:text-sm';
           const pctSize = tileW < 64 ? 'text-[10px]' : 'text-[11px] sm:text-xs';
@@ -2280,29 +2327,35 @@
               ${(showPnl && pnlStr) ? `<div class="text-[10px] font-semibold leading-tight tracking-tighter truncate opacity-90" style="color:${colors.sub}">${pnlStr}</div>` : ''}
             </div>
           `;
-        } else if (tileW < 145 || tileH < 110) {
-          // Medium holdings
-          const sparkBox = (tileW >= 96 && tileH >= 96) ? buildTileSparklineSvg(item, colors, tileW - 20, Math.min(34, Math.max(24, Math.round(tileH * 0.27)))) : '';
+        } else if (tileW < 150 || tileH < 134) {
+          // Medium holdings (including compact medium tiles like META / AMZN / PLTR and tighter QQQ / IVV)
+          const isCompactMed = tileH < 104 || tileW < 108;
+          const estTextH = isCompactMed ? (pnlStr ? 44 : 31) : (pnlStr ? 52 : 37);
+          const availSparkH = Math.floor(tileH - 14 - estTextH - 4);
+          const sparkH = Math.min(36, availSparkH);
+          const sparkBox = (availSparkH >= 18) ? buildTileSparklineSvg(item, colors, tileW - 16, sparkH) : '';
           tile.innerHTML = `
-            <div class="h-full w-full p-2.5 flex flex-col ${sparkBox ? 'justify-between' : 'justify-center'} gap-1 overflow-hidden">
-              <div class="flex flex-col gap-0.5 min-w-0">
-                <div class="font-extrabold text-sm sm:text-base leading-tight truncate">${item.symbol}</div>
-                <div class="text-xs sm:text-sm font-bold leading-tight" style="color:${colors.sub}">${pctStr}</div>
-                ${pnlStr ? `<div class="text-[11px] sm:text-xs font-semibold truncate opacity-90" style="color:${colors.sub}">${pnlStr}</div>` : ''}
+            <div class="h-full w-full ${isCompactMed ? 'px-2 py-1.5' : 'px-2.5 py-2'} flex flex-col ${sparkBox ? 'justify-between' : 'justify-center'} gap-1 overflow-hidden">
+              <div class="flex flex-col ${isCompactMed ? 'gap-0' : 'gap-0.5'} min-w-0 shrink-0">
+                <div class="font-extrabold ${isCompactMed ? 'text-[13px]' : 'text-sm sm:text-base'} leading-tight truncate">${item.symbol}</div>
+                <div class="${isCompactMed ? 'text-[11px]' : 'text-xs sm:text-sm'} font-bold leading-tight" style="color:${colors.sub}">${pctStr}</div>
+                ${pnlStr ? `<div class="${isCompactMed ? 'text-[10px]' : 'text-[11px] sm:text-xs'} font-semibold leading-tight truncate opacity-90" style="color:${colors.sub}">${pnlStr}</div>` : ''}
               </div>
               ${sparkBox}
             </div>
           `;
         } else {
           // Large holdings
-          const sparkH = Math.min(54, Math.max(34, Math.round(tileH * 0.28)));
-          const sparkBox = buildTileSparklineSvg(item, colors, tileW - 28, sparkH);
+          const estTextH = pnlStr ? 62 : 44;
+          const availSparkH = Math.floor(tileH - 24 - estTextH - 6);
+          const sparkH = Math.min(56, Math.max(26, availSparkH));
+          const sparkBox = (availSparkH >= 24) ? buildTileSparklineSvg(item, colors, tileW - 24, sparkH) : '';
           tile.innerHTML = `
-            <div class="h-full w-full p-3.5 flex flex-col ${sparkBox ? 'justify-between' : 'justify-center'} gap-1.5 overflow-hidden">
-              <div class="flex flex-col gap-0.5 min-w-0">
+            <div class="h-full w-full p-3 sm:p-3.5 flex flex-col ${sparkBox ? 'justify-between' : 'justify-center'} gap-1.5 overflow-hidden">
+              <div class="flex flex-col gap-0.5 min-w-0 shrink-0">
                 <div class="font-extrabold text-lg sm:text-xl leading-tight tracking-tight truncate">${item.symbol}</div>
                 <div class="text-sm sm:text-base font-bold leading-tight" style="color:${colors.sub}">${pctStr}</div>
-                ${pnlStr ? `<div class="text-xs sm:text-sm font-semibold truncate opacity-90" style="color:${colors.sub}">${pnlStr}</div>` : ''}
+                ${pnlStr ? `<div class="text-xs sm:text-sm font-semibold leading-tight truncate opacity-90" style="color:${colors.sub}">${pnlStr}</div>` : ''}
               </div>
               ${sparkBox}
             </div>
@@ -7100,10 +7153,11 @@
 
       if (!pts || pts.length < 2) return '';
 
-      const W = Math.max(60, Math.round(boxW - 12));
-      const H = Math.max(22, Math.round(boxH - 8));
-      const padX = 4;
-      const padY = 4;
+      const isCompactBox = boxH <= 26 || boxW <= 64;
+      const W = Math.max(38, Math.round(boxW - (isCompactBox ? 6 : 12)));
+      const H = Math.max(14, Math.round(boxH - (isCompactBox ? 5 : 8)));
+      const padX = isCompactBox ? 3 : 4;
+      const padY = isCompactBox ? 2.5 : 4;
 
       let minVal = Math.min(...pts, prevClose || pts[0]);
       let maxVal = Math.max(...pts, prevClose || pts[0]);
@@ -7141,8 +7195,11 @@
         : (isZero ? '#475569' : (useGreen ? '#059669' : '#dc2626'));
       const gradId = `sg_${item.symbol.replace(/[^a-zA-Z0-9]/g, '')}_${W}`;
 
+      const strokeW = isCompactBox ? '1.6' : '1.85';
+      const dotR = isCompactBox ? '2.0' : '2.4';
+      const boxPad = isCompactBox ? 'px-1 py-0.5 rounded-md' : 'px-1.5 py-1 rounded-lg';
       return `
-        <div class="w-full rounded-lg px-1.5 py-1 pointer-events-none shrink-0" style="background:${boxBg};height:${boxH}px;">
+        <div class="w-full ${boxPad} pointer-events-none shrink-0 box-border" style="background:${boxBg};height:${boxH}px;">
           <svg class="w-full h-full block overflow-visible" viewBox="0 0 ${W} ${H}" aria-hidden="true">
             <defs>
               <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
@@ -7152,8 +7209,8 @@
             </defs>
             <line x1="${padX}" y1="${baseY}" x2="${W - padX}" y2="${baseY}" stroke="${strokeColor}" stroke-opacity="0.32" stroke-width="1" stroke-dasharray="3 2.5" />
             <path d="${dArea}" fill="url(#${gradId})" />
-            <path d="${dLine}" fill="none" stroke="${strokeColor}" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" />
-            <circle cx="${lastPt[0]}" cy="${lastPt[1]}" r="2.4" fill="${strokeColor}" />
+            <path d="${dLine}" fill="none" stroke="${strokeColor}" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="${lastPt[0]}" cy="${lastPt[1]}" r="${dotR}" fill="${strokeColor}" />
           </svg>
         </div>`;
     }
