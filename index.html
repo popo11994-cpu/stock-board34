@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Version: v1.2 -->
+<!-- Version: v1.4 -->
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
@@ -2345,19 +2345,24 @@
             </div>
           `;
         } else {
-          // Large holdings
-          const estTextH = pnlStr ? 62 : 44;
-          const availSparkH = Math.floor(tileH - 24 - estTextH - 6);
-          const sparkH = Math.min(56, Math.max(26, availSparkH));
-          const sparkBox = (availSparkH >= 24) ? buildTileSparklineSvg(item, colors, tileW - 24, sparkH) : '';
+          // Large & hero holdings (when filtering down to 1-2 stocks, scale sparkline proportionally and balance spacing)
+          const isHeroTile = tileH >= 220;
+          const estTextH = isHeroTile ? (pnlStr ? 76 : 54) : (pnlStr ? 62 : 44);
+          const padV = isHeroTile ? 32 : 24;
+          const availSparkH = Math.floor(tileH - padV - estTextH - 12);
+          const sparkH = isHeroTile
+            ? Math.min(240, Math.max(72, Math.round(availSparkH * 0.78)))
+            : Math.min(72, Math.max(26, availSparkH));
+          const sparkBox = (availSparkH >= 24) ? buildTileSparklineSvg(item, colors, tileW - (isHeroTile ? 32 : 24), sparkH) : '';
+          const wrapSpark = (isHeroTile && sparkBox) ? `<div class="flex-1 flex items-center w-full min-h-0">${sparkBox}</div>` : sparkBox;
           tile.innerHTML = `
-            <div class="h-full w-full p-3 sm:p-3.5 flex flex-col ${sparkBox ? 'justify-between' : 'justify-center'} gap-1.5 overflow-hidden">
+            <div class="h-full w-full ${isHeroTile ? 'p-4 sm:p-5' : 'p-3 sm:p-3.5'} flex flex-col ${sparkBox ? (isHeroTile ? 'justify-start' : 'justify-between') : 'justify-center'} ${isHeroTile ? 'gap-3' : 'gap-1.5'} overflow-hidden">
               <div class="flex flex-col gap-0.5 min-w-0 shrink-0">
-                <div class="font-extrabold text-lg sm:text-xl leading-tight tracking-tight truncate">${item.symbol}</div>
-                <div class="text-sm sm:text-base font-bold leading-tight" style="color:${colors.sub}">${pctStr}</div>
-                ${pnlStr ? `<div class="text-xs sm:text-sm font-semibold leading-tight truncate opacity-90" style="color:${colors.sub}">${pnlStr}</div>` : ''}
+                <div class="font-extrabold ${isHeroTile ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-xl'} leading-tight tracking-tight truncate">${item.symbol}</div>
+                <div class="${isHeroTile ? 'text-base sm:text-lg' : 'text-sm sm:text-base'} font-bold leading-tight" style="color:${colors.sub}">${pctStr}</div>
+                ${pnlStr ? `<div class="${isHeroTile ? 'text-sm sm:text-base' : 'text-xs sm:text-sm'} font-semibold leading-tight truncate opacity-90" style="color:${colors.sub}">${pnlStr}</div>` : ''}
               </div>
-              ${sparkBox}
+              ${wrapSpark}
             </div>
           `;
         }
@@ -3390,6 +3395,39 @@
       return { code: 'overnight', label: '🌙 夜盤 23/5' };
     }
 
+    function getNyDateString(dateObj) {
+      try {
+        return new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'America/New_York',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(dateObj);
+      } catch (e) {
+        return '';
+      }
+    }
+
+    // Resolve true previous trading day's close from Alpaca snapshot across pre/regular/post/overnight/closed
+    function getAlpacaPrevClose(snap, sessionCode) {
+      if (!snap) return 0;
+      const dailyClose = (snap.dailyBar && typeof snap.dailyBar.c === 'number' && snap.dailyBar.c > 0) ? snap.dailyBar.c : 0;
+      const dailyOpen = (snap.dailyBar && typeof snap.dailyBar.o === 'number' && snap.dailyBar.o > 0) ? snap.dailyBar.o : 0;
+      const prevDailyClose = (snap.prevDailyBar && typeof snap.prevDailyBar.c === 'number' && snap.prevDailyBar.c > 0) ? snap.prevDailyBar.c : 0;
+      if (sessionCode === 'overnight' || sessionCode === 'maintenance') {
+        return dailyClose || prevDailyClose || dailyOpen || 0;
+      }
+      if (sessionCode === 'closed') {
+        return prevDailyClose || dailyOpen || dailyClose || 0;
+      }
+      const dailyDate = (snap.dailyBar && snap.dailyBar.t) ? getNyDateString(new Date(snap.dailyBar.t)) : '';
+      const todayNy = getNyDateString(new Date());
+      if (dailyClose > 0 && dailyDate && todayNy && dailyDate < todayNy) {
+        return dailyClose;
+      }
+      return prevDailyClose || dailyOpen || dailyClose || 0;
+    }
+
     // Live Quotes Fetch (Alpaca Pre/After-hours OR Finnhub Regular)
     async function fetchAllQuotes() {
       if (!hasActiveQuotesAuth() || isFetching) return;
@@ -3440,7 +3478,7 @@
             return {
               price,
               ts,
-              prevClose: (snap.prevDailyBar && snap.prevDailyBar.c) || (snap.dailyBar && snap.dailyBar.o) || 0,
+              prevClose: getAlpacaPrevClose(snap, session.code),
               high: snap.dailyBar ? snap.dailyBar.h : null,
               low: snap.dailyBar ? snap.dailyBar.l : null
             };
@@ -6247,7 +6285,7 @@
               else if (qMid > 0) { price = qMid; ts = qTs; }
               else if (tP > 0) { price = tP; ts = tTs; }
               if (price <= 0) return null;
-              return { price, ts, prevClose: (snap.prevDailyBar && snap.prevDailyBar.c) || (snap.dailyBar && snap.dailyBar.o) || 0 };
+              return { price, ts, prevClose: getAlpacaPrevClose(snap, session.code) };
             };
 
             let primaryData = null, overnightData = null;
@@ -7195,8 +7233,9 @@
         : (isZero ? '#475569' : (useGreen ? '#059669' : '#dc2626'));
       const gradId = `sg_${item.symbol.replace(/[^a-zA-Z0-9]/g, '')}_${W}`;
 
-      const strokeW = isCompactBox ? '1.6' : '1.85';
-      const dotR = isCompactBox ? '2.0' : '2.4';
+      const isHeroBox = boxH >= 100;
+      const strokeW = isCompactBox ? '1.6' : (isHeroBox ? '2.35' : '1.85');
+      const dotR = isCompactBox ? '2.0' : (isHeroBox ? '3.4' : '2.4');
       const boxPad = isCompactBox ? 'px-1 py-0.5 rounded-md' : 'px-1.5 py-1 rounded-lg';
       return `
         <div class="w-full ${boxPad} pointer-events-none shrink-0 box-border" style="background:${boxBg};height:${boxH}px;">
