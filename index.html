@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Version: v1.4 -->
+<!-- Version: v1.8 -->
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
@@ -73,6 +73,9 @@
     body.dark-mode #btn-card1-mode { color: #cbd5e1 !important; }
     body.dark-mode #btn-card1-mode:hover { color: #ffffff !important; }
     body.dark-mode #btn-toggle-sparklines.spark-on { background-color: rgba(99, 102, 241, 0.2) !important; border-color: rgba(129, 140, 248, 0.45) !important; color: #c7d2fe !important; }
+    body.dark-mode #perf-range-group { background-color: #0f172a !important; border-color: #334155 !important; }
+    body.dark-mode .pr-btn { color: #94a3b8 !important; }
+    body.dark-mode .pr-btn.pr-active { background-color: #1e293b !important; color: #f8fafc !important; }
     body.dark-mode #watchlist-modal .bg-indigo-50\/40 { background-color: rgba(99, 102, 241, 0.16) !important; border-color: rgba(129, 140, 248, 0.4) !important; }
     body.dark-mode #watchlist-modal .bg-emerald-50\/50,
     body.dark-mode #watchlist-modal .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.16) !important; border-color: rgba(52, 211, 153, 0.4) !important; color: #6ee7b7 !important; }
@@ -312,7 +315,7 @@
       <!-- Card 2: 加權漲跌 -->
       <div class="lg:order-4 bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 shadow-2xs flex flex-col justify-between">
         <div class="flex items-center justify-between gap-1.5">
-          <span class="text-xs sm:text-sm font-medium text-slate-500 shrink-0">加權漲跌</span>
+          <span id="card2-perf-label" class="text-xs sm:text-sm font-medium text-slate-500 shrink-0">加權漲跌</span>
           <span class="text-[11px] text-slate-500 whitespace-nowrap bg-slate-100 px-1.5 py-0.5 rounded font-medium"><strong id="stat-updown" class="text-slate-800">0漲 21跌</strong></span>
         </div>
         <div class="mt-1 flex items-center justify-between gap-2">
@@ -407,6 +410,18 @@
             <option value="pnl_asc">當日賠最多</option>
           </select>
         </div>
+      </div>
+
+      <!-- Performance Timeframe Selector Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
+        <div id="perf-range-group" class="inline-flex items-center rounded-lg bg-slate-100 p-0.5 border border-slate-200 text-xs font-semibold gap-0.5">
+          <button type="button" data-pr="1D" title="今日" class="pr-btn pr-active min-w-[38px] text-center tracking-wide px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-2xs transition">1D</button>
+          <button type="button" data-pr="1W" title="近1週" class="pr-btn min-w-[38px] text-center tracking-wide px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">1W</button>
+          <button type="button" data-pr="1M" title="近1個月" class="pr-btn min-w-[38px] text-center tracking-wide px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">1M</button>
+          <button type="button" data-pr="YTD" title="今年以來" class="pr-btn min-w-[42px] text-center tracking-wide px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">YTD</button>
+          <button type="button" data-pr="1Y" title="近1年" class="pr-btn min-w-[38px] text-center tracking-wide px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">1Y</button>
+        </div>
+        <span id="perf-range-status" class="hidden text-[11px] font-medium text-indigo-600 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-full"></span>
       </div>
 
       <div id="treemap-stage" class="relative w-full flex-1 min-h-[640px] sm:min-h-[560px] overflow-hidden"></div>
@@ -1720,7 +1735,8 @@
       }
 
       const useGreen = usColorMode ? isPositive : !isPositive;
-      const t = Math.min(abs / 8.5, 1);
+      const prScale = (typeof getPerfColorScale === 'function') ? getPerfColorScale() : 1;
+      const t = Math.min(abs / (8.5 * prScale), 1);
 
       if (useGreen) {
         const r = Math.round(214 - t * 145);
@@ -1818,9 +1834,22 @@
         expEl.textContent = hideAmounts ? '(總曝險 ••••••)' : `(總曝險 ${formatCurrency(totalExposure)})`;
       }
 
-      const weightedPct = visMV > 0
-        ? visibleActive.reduce((s, d) => s + ((d.pct || 0) * getMarketValue(d)), 0) / visMV
-        : 0;
+      const card2LabelEl = document.getElementById('card2-perf-label');
+      if (card2LabelEl && typeof getPerfRangeMeta === 'function') {
+        card2LabelEl.textContent = getPerfRangeMeta().cardTitle;
+      }
+      const perfEntries = visibleActive.map(d => ({
+        item: d,
+        mv: getMarketValue(d),
+        perf: (typeof getItemPerf === 'function') ? getItemPerf(d) : { pct: Number(d.pct || 0), pnlUSD: getDayPnLUSD(d), hasData: true }
+      }));
+      const validPerfEntries = perfEntries.filter(e => e.perf.hasData !== false);
+      const validMV = validPerfEntries.reduce((s, e) => s + e.mv, 0);
+      const totalDayPnLUSD = validPerfEntries.reduce((s, e) => s + (Number(e.perf.pnlUSD) || 0), 0);
+      const startMV = validMV - totalDayPnLUSD;
+      const weightedPct = (validMV > 0 && startMV > 0)
+        ? (totalDayPnLUSD / startMV) * 100
+        : (validMV > 0 ? validPerfEntries.reduce((s, e) => s + ((Number(e.perf.pct) || 0) * e.mv), 0) / validMV : 0);
       const avgEl = document.getElementById('stat-avg');
       avgEl.textContent = `${weightedPct >= 0 ? '+' : ''}${weightedPct.toFixed(2)}%`;
 
@@ -1830,7 +1859,8 @@
 
       const trendIconEl = document.getElementById('stat-trend-icon');
       if (trendIconEl) {
-        const absPct = Math.abs(weightedPct);
+        const iconScale = (typeof getPerfColorScale === 'function') ? getPerfColorScale() : 1;
+        const absPct = Math.abs(weightedPct) / iconScale;
         const colorKey = green ? 'g' : 'r';
         let badgeClass = 'trend-badge trend-badge--flat';
         let label = '平盤 (0.00%)';
@@ -1879,11 +1909,9 @@
         trendIconEl.innerHTML = svg;
       }
 
-      const upCount = visibleActive.filter(d => (d.pct || 0) > 0).length;
-      const downCount = visibleActive.filter(d => (d.pct || 0) < 0).length;
+      const upCount = validPerfEntries.filter(e => (Number(e.perf.pct) || 0) > 0).length;
+      const downCount = validPerfEntries.filter(e => (Number(e.perf.pct) || 0) < 0).length;
       document.getElementById('stat-updown').textContent = `${upCount}漲 ${downCount}跌`;
-
-      const totalDayPnLUSD = visibleActive.reduce((s, d) => s + getDayPnLUSD(d), 0);
       const dayPnlEl = document.getElementById('stat-day-pnl');
       if (dayPnlEl) {
         dayPnlEl.textContent = hideAmounts ? '••••••' : formatSignedCurrency(totalDayPnLUSD);
@@ -2255,7 +2283,8 @@
         const { item, x, y, w, h } = node;
         const tileW = Math.max(w - gap, 4);
         const tileH = Math.max(h - gap, 4);
-        const colors = getTileColors(item.pct);
+        const perf = (typeof getItemPerf === 'function') ? getItemPerf(item) : { pct: Number(item.pct || 0), pnlUSD: getDayPnLUSD(item) };
+        const colors = getTileColors(perf.pct);
 
         const tile = document.createElement('div');
         tile.className = 'treemap-tile' + (changedSymbols.has(item.symbol) ? ' tile-flash' : '');
@@ -2266,9 +2295,10 @@
         tile.style.backgroundColor = colors.bg;
         tile.style.color = colors.text;
 
-        const pctVal = Number(item.pct || 0);
-        const pctStr = `${pctVal > 0 ? '+' : ''}${pctVal.toFixed(2)}%`;
-        const pnlStr = hideAmounts ? '' : formatSignedCurrency(getDayPnLUSD(item));
+        const hasPerfData = perf.hasData !== false;
+        const pctVal = hasPerfData ? Number(perf.pct || 0) : 0;
+        const pctStr = hasPerfData ? `${pctVal > 0 ? '+' : ''}${pctVal.toFixed(2)}%` : '—';
+        const pnlStr = (!hasPerfData || hideAmounts) ? '' : formatSignedCurrency(perf.pnlUSD);
 
         if (tileH < 22 || tileW < 42) {
           // Ultra-tiny holdings: clean color block without clipped text (tap for details)
@@ -2382,7 +2412,7 @@
       const totalMV = stocks.reduce((s, d) => s + getMarketValue(d), 0);
       const mv = getMarketValue(item);
       const weightPct = totalMV > 0 ? ((mv / totalMV) * 100).toFixed(1) : '0.0';
-      const pctVal = Number(item.pct || 0);
+      const pctVal = (typeof getItemPerf === 'function') ? Number(getItemPerf(item).pct || 0) : Number(item.pct || 0);
 
       document.getElementById('tt-symbol').textContent = item.symbol;
       const ttPct = document.getElementById('tt-pct');
@@ -2427,16 +2457,21 @@
       if (!item) return;
       selectedSymbol = symbol;
 
-      const pctVal = Number(item.pct || 0);
+      const dmPerf = (typeof getItemPerf === 'function') ? getItemPerf(item) : { pct: Number(item.pct || 0), hasData: true };
+      const dmHasData = dmPerf.hasData !== false;
+      const pctVal = dmHasData ? Number(dmPerf.pct || 0) : 0;
       const isUp = pctVal >= 0;
       const green = usColorMode ? isUp : !isUp;
+      const dmPrefix = (typeof perfRange !== 'undefined' && perfRange !== '1D' && typeof getPerfRangeMeta === 'function')
+        ? `${getPerfRangeMeta().label} ` : '';
 
       document.getElementById('dm-symbol').textContent = item.symbol;
       document.getElementById('dm-name').textContent = item.name || item.symbol;
       const pctEl = document.getElementById('dm-pct');
-      pctEl.textContent = `${pctVal > 0 ? '+' : ''}${pctVal.toFixed(2)}%`;
-      pctEl.className = `px-2 py-0.5 rounded-md text-xs font-bold ${green ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`;
+      pctEl.textContent = dmHasData ? `${dmPrefix}${pctVal > 0 ? '+' : ''}${pctVal.toFixed(2)}%` : `${dmPrefix}—`;
+      pctEl.className = `px-2 py-0.5 rounded-md text-xs font-bold ${!dmHasData ? 'bg-slate-100 text-slate-500' : (green ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800')}`;
 
+      const curSign = getCurrency(item) === 'TWD' ? 'NT$' : '$';
       document.getElementById('dm-price').textContent = item.price != null
         ? `${formatNativePrice(item)}${item.isLivePrice ? '' : ' (範例)'}`
         : '--';
@@ -2445,8 +2480,8 @@
       document.getElementById('dm-alloc').textContent = `${dmAllocPct}%`;
       document.getElementById('dm-value').textContent = hideAmounts ? '••••••' : formatCurrency(getMarketValue(item));
       document.getElementById('dm-change').textContent = item.change != null ? `${item.change >= 0 ? '+' : ''}${Number(item.change).toFixed(2)}` : '--';
-      document.getElementById('dm-hl').textContent = (item.high != null && item.low != null) ? `$${item.high.toFixed(2)} / $${item.low.toFixed(2)}` : '--';
-      document.getElementById('dm-pc').textContent = item.pc != null ? `$${item.pc.toFixed(2)}` : '--';
+      document.getElementById('dm-hl').textContent = (item.high != null && item.low != null) ? `${curSign}${item.high.toFixed(2)} / ${curSign}${item.low.toFixed(2)}` : '--';
+      document.getElementById('dm-pc').textContent = item.pc != null ? `${curSign}${item.pc.toFixed(2)}` : '--';
 
       const lockCb = document.getElementById('dm-lock-price');
       const customRow = document.getElementById('dm-custom-price-row');
@@ -3612,6 +3647,7 @@
       fetchFxRate();
       fetchTwseQuotes();
       fetchIntradaySparklines(false);
+      if (typeof perfRange !== 'undefined' && perfRange !== '1D' && typeof fetchPerfHistory === 'function') fetchPerfHistory(false);
     }
 
     function updateStatusUI() {
@@ -4889,21 +4925,31 @@
       const container = document.getElementById('ranking-stage');
       if (!container) return;
       const sortVal = document.getElementById('ranking-sort-select').value;
-      const rows = [...activeVis].map(item => ({
-        item,
-        mv: getMarketValue(item),
-        pct: Number(item.pct || 0),
-        pnl: getDayPnLUSD(item)
-      }));
+      const rows = [...activeVis].map(item => {
+        const perf = (typeof getItemPerf === 'function') ? getItemPerf(item) : { pct: Number(item.pct || 0), pnlUSD: getDayPnLUSD(item), hasData: true };
+        return {
+          item,
+          mv: getMarketValue(item),
+          pct: perf.hasData !== false ? Number(perf.pct || 0) : null,
+          pnl: perf.hasData !== false ? perf.pnlUSD : null,
+          hasData: perf.hasData !== false
+        };
+      });
 
-      if (sortVal === 'pct_desc') rows.sort((a, b) => b.pct - a.pct);
-      else if (sortVal === 'pct_asc') rows.sort((a, b) => a.pct - b.pct);
-      else if (sortVal === 'pnl_desc') rows.sort((a, b) => b.pnl - a.pnl);
-      else rows.sort((a, b) => a.pnl - b.pnl);
+      const cmpNum = (aVal, bVal, desc) => {
+        if (aVal === null && bVal === null) return 0;
+        if (aVal === null) return 1;
+        if (bVal === null) return -1;
+        return desc ? (bVal - aVal) : (aVal - bVal);
+      };
+      if (sortVal === 'pct_desc') rows.sort((a, b) => cmpNum(a.pct, b.pct, true));
+      else if (sortVal === 'pct_asc') rows.sort((a, b) => cmpNum(a.pct, b.pct, false));
+      else if (sortVal === 'pnl_desc') rows.sort((a, b) => cmpNum(a.pnl, b.pnl, true));
+      else rows.sort((a, b) => cmpNum(a.pnl, b.pnl, false));
 
       container.innerHTML = '';
-      rows.forEach(({ item, mv, pct, pnl }, idx) => {
-        const green = usColorMode ? pct >= 0 : pct < 0;
+      rows.forEach(({ item, mv, pct, pnl, hasData }, idx) => {
+        const green = hasData ? (usColorMode ? pct >= 0 : pct < 0) : false;
         const sharePct = totalVisMV > 0 ? ((mv / totalVisMV) * 100).toFixed(1) : '0.0';
         const row = document.createElement('button');
         row.type = 'button';
@@ -4921,8 +4967,8 @@
             </div>
           </div>
           <div class="text-right shrink-0">
-            <div class="text-sm font-extrabold ${green ? 'text-emerald-600' : 'text-rose-600'}">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</div>
-            <div class="text-xs font-semibold ${green ? 'text-emerald-600' : 'text-rose-600'}">${hideAmounts ? '••••••' : formatSignedCurrency(pnl)}</div>
+            <div class="text-sm font-extrabold ${!hasData ? 'text-slate-400' : (green ? 'text-emerald-600' : 'text-rose-600')}">${hasData ? `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%` : '—'}</div>
+            <div class="text-xs font-semibold ${!hasData ? 'text-slate-400' : (green ? 'text-emerald-600' : 'text-rose-600')}">${!hasData ? '無歷史資料' : (hideAmounts ? '••••••' : formatSignedCurrency(pnl))}</div>
           </div>
         `;
         row.addEventListener('click', () => openDetailModal(item.symbol));
@@ -7144,7 +7190,8 @@
       if (!btn) return;
       if (showSparklines) {
         btn.className = 'spark-on inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition';
-        btn.innerHTML = '<span>📈 今日走勢</span>';
+        const sLbl = (typeof getPerfRangeMeta === 'function') ? getPerfRangeMeta().sparkLabel : '今日走勢';
+        btn.innerHTML = `<span>📈 ${sLbl}</span>`;
       } else {
         btn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-500 text-xs font-medium transition';
         btn.innerHTML = '<span>📈 走勢關</span>';
@@ -7170,23 +7217,32 @@
 
     function buildTileSparklineSvg(item, colors, boxW = 120, boxH = 38) {
       if (!showSparklines) return '';
-      const entry = sparklineMap[item.symbol];
       let pts = null;
       let prevClose = null;
+      const curRange = (typeof perfRange !== 'undefined') ? perfRange : '1D';
 
-      if (entry && Array.isArray(entry.pts) && entry.pts.length >= 2) {
-        pts = [...entry.pts];
-        if (typeof item.price === 'number' && item.price > 0) {
-          const last = pts[pts.length - 1];
-          if (Math.abs(last - item.price) / Math.max(last, 0.01) > 0.0001) {
-            pts.push(item.price);
-          }
+      if (curRange !== '1D' && typeof getPeriodSparkData === 'function') {
+        const pd = getPeriodSparkData(item, curRange);
+        if (pd && Array.isArray(pd.pts) && pd.pts.length >= 2) {
+          pts = pd.pts;
+          prevClose = pd.prevClose;
         }
-        prevClose = (typeof item.pc === 'number' && item.pc > 0) ? item.pc : (entry.prevClose || pts[0]);
-      } else if (!hasActiveQuotesAuth()) {
-        const demo = getDemoSparkPoints(item);
-        pts = demo.pts;
-        prevClose = demo.prevClose;
+      } else {
+        const entry = sparklineMap[item.symbol];
+        if (entry && Array.isArray(entry.pts) && entry.pts.length >= 2) {
+          pts = [...entry.pts];
+          if (typeof item.price === 'number' && item.price > 0) {
+            const last = pts[pts.length - 1];
+            if (Math.abs(last - item.price) / Math.max(last, 0.01) > 0.0001) {
+              pts.push(item.price);
+            }
+          }
+          prevClose = (typeof item.pc === 'number' && item.pc > 0) ? item.pc : (entry.prevClose || pts[0]);
+        } else if (!hasActiveQuotesAuth()) {
+          const demo = getDemoSparkPoints(item);
+          pts = demo.pts;
+          prevClose = demo.prevClose;
+        }
       }
 
       if (!pts || pts.length < 2) return '';
@@ -7221,7 +7277,7 @@
       const dArea = `${dLine} L ${lastPt[0]} ${H} L ${coords[0][0]} ${H} Z`;
       const baseY = mapY(prevClose || pts[0]);
 
-      const pctVal = Number(item.pct) || 0;
+      const pctVal = (typeof getItemPerf === 'function') ? (Number(getItemPerf(item).pct) || 0) : (Number(item.pct) || 0);
       const isZero = Math.abs(pctVal) < 0.005;
       const useGreen = usColorMode ? pctVal > 0 : pctVal < 0;
       const isDarkTile = colors.text === '#ffffff';
@@ -7327,6 +7383,337 @@
       }
     }
 
+    // =========================================================================
+    // Multi-Timeframe Performance Engine (1D / 1W / 1M / YTD / 1Y)
+    // =========================================================================
+    const STORAGE_KEY_PERF_HIST = 'tm_perf_hist_v1';
+    const PERF_RANGE_META = {
+      '1D':  { label: '今日',     cardTitle: '加權漲跌',        sparkLabel: '今日走勢',   colorScale: 1.0 },
+      '1W':  { label: '1週',      cardTitle: '加權漲跌 (1週)',   sparkLabel: '1週走勢',    colorScale: 1.8 },
+      '1M':  { label: '1個月',    cardTitle: '加權漲跌 (1個月)', sparkLabel: '1個月走勢',  colorScale: 3.2 },
+      'YTD': { label: '今年以來', cardTitle: '今年以來表現',     sparkLabel: '今年走勢',   colorScale: 6.0 },
+      '1Y':  { label: '1年',      cardTitle: '加權漲跌 (1年)',   sparkLabel: '1年走勢',    colorScale: 7.0 }
+    };
+    let perfRange = '1D';
+    let perfHistMap = (() => {
+      try {
+        const raw = JSON.parse(safeGetStorage(STORAGE_KEY_PERF_HIST) || 'null');
+        if (raw && raw.data && typeof raw.data === 'object' && (Date.now() - (raw.ts || 0) < 14400000)) {
+          return raw.data;
+        }
+      } catch (e) {}
+      return {};
+    })();
+    let lastPerfHistFetchMs = (() => {
+      try {
+        const raw = JSON.parse(safeGetStorage(STORAGE_KEY_PERF_HIST) || 'null');
+        return (raw && raw.ts) ? raw.ts : 0;
+      } catch (e) { return 0; }
+    })();
+    let isFetchingPerfHist = false;
+
+    function getPerfRangeMeta(r = perfRange) {
+      return PERF_RANGE_META[r] || PERF_RANGE_META['1D'];
+    }
+    function getPerfColorScale(r = perfRange) {
+      return getPerfRangeMeta(r).colorScale;
+    }
+
+    function getCutoffDateStr(range) {
+      const now = new Date();
+      if (range === 'YTD') {
+        return `${now.getFullYear() - 1}-12-31`;
+      }
+      const daysBack = range === '1W' ? 7 : (range === '1M' ? 30 : 365);
+      const dt = new Date(now.getTime() - daysBack * 86400000);
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function downsamplePoints(arr, maxLen = 34) {
+      if (!Array.isArray(arr) || arr.length <= maxLen) return arr;
+      const out = [];
+      const step = (arr.length - 1) / (maxLen - 1);
+      for (let i = 0; i < maxLen - 1; i++) {
+        out.push(arr[Math.round(i * step)]);
+      }
+      out.push(arr[arr.length - 1]);
+      return out;
+    }
+
+    function getDemoPeriodPerf(item, range) {
+      const sym = String(item.symbol || 'X');
+      let seed = 0;
+      for (let i = 0; i < sym.length; i++) seed = (seed * 31 + sym.charCodeAt(i)) % 9973;
+      const rangeSalt = range === '1W' ? 17 : (range === '1M' ? 53 : (range === 'YTD' ? 131 : 211));
+      const h = (seed + rangeSalt * 37) % 1000;
+      const mult = range === '1W' ? 5.5 : (range === '1M' ? 13.5 : (range === 'YTD' ? 34.0 : 46.0));
+      const bias = range === '1W' ? 0.12 : (range === '1M' ? 0.2 : 0.35);
+      const rawPct = (((h / 1000) - (0.5 - bias * 0.5)) * 2) * mult;
+      const pct = Number(rawPct.toFixed(2));
+      const curPrice = Number(item.price) || 100;
+      const basePrice = curPrice / (1 + pct / 100);
+      const shares = Number(item.shares) || 0;
+      const diffNative = (curPrice - basePrice) * shares;
+      const safeFx = (Number.isFinite(usdTwdRate) && usdTwdRate > 0) ? usdTwdRate : 32.50;
+      const pnlUSD = getCurrency(item) === 'TWD' ? (diffNative / safeFx) : diffNative;
+      const pts = [];
+      const n = 26;
+      for (let i = 0; i < n; i++) {
+        const t = i / (n - 1);
+        const wave = Math.sin(t * Math.PI * (2.2 + (seed % 3)) + (seed % 7) + rangeSalt) * Math.abs(curPrice - basePrice) * 0.22 * Math.sin(t * Math.PI);
+        const wave2 = Math.cos(t * Math.PI * 4.5 + rangeSalt) * curPrice * 0.008 * Math.sin(t * Math.PI);
+        pts.push(Math.max(0.01, basePrice + (curPrice - basePrice) * t + wave + wave2));
+      }
+      pts[0] = basePrice;
+      pts[pts.length - 1] = curPrice;
+      return { pct, pnlUSD, basePrice, pts, hasData: true };
+    }
+
+    function computeRealPeriodPerf(item, range) {
+      const bars = perfHistMap[item.symbol];
+      if (!Array.isArray(bars) || bars.length < 2) return null;
+      const cutoff = getCutoffDateStr(range);
+      let baseIdx = 0;
+      for (let i = bars.length - 1; i >= 0; i--) {
+        if (bars[i].d <= cutoff) {
+          baseIdx = i;
+          break;
+        }
+      }
+      const baseBar = bars[baseIdx];
+      if (!baseBar || !(baseBar.c > 0)) return null;
+      const basePrice = baseBar.c;
+      const curPrice = (typeof item.price === 'number' && item.price > 0) ? item.price : bars[bars.length - 1].c;
+      const pct = Number((((curPrice - basePrice) / basePrice) * 100).toFixed(2));
+      const shares = Number(item.shares) || 0;
+      const diffNative = (curPrice - basePrice) * shares;
+      const safeFx = (Number.isFinite(usdTwdRate) && usdTwdRate > 0) ? usdTwdRate : 32.50;
+      const pnlUSD = getCurrency(item) === 'TWD' ? (diffNative / safeFx) : diffNative;
+      const slicePts = bars.slice(baseIdx).map(b => b.c).filter(v => Number.isFinite(v) && v > 0);
+      if (slicePts.length > 0 && Math.abs(slicePts[slicePts.length - 1] - curPrice) / Math.max(curPrice, 0.01) > 0.0001) {
+        slicePts.push(curPrice);
+      }
+      return { pct, pnlUSD, basePrice, pts: downsamplePoints(slicePts, 34), hasData: true };
+    }
+
+    function getItemPerf(item, range = perfRange) {
+      if (range === '1D') {
+        return {
+          pct: Number(item.pct || 0),
+          pnlUSD: getDayPnLUSD(item),
+          basePrice: item.pc || item.price || 0,
+          hasData: true
+        };
+      }
+      const real = computeRealPeriodPerf(item, range);
+      if (real) return real;
+      if (!hasActiveQuotesAuth()) {
+        return getDemoPeriodPerf(item, range);
+      }
+      return { pct: 0, pnlUSD: 0, basePrice: item.price || 0, hasData: false };
+    }
+
+    function getPeriodSparkData(item, range = perfRange) {
+      const real = computeRealPeriodPerf(item, range);
+      if (real && real.pts && real.pts.length >= 2) {
+        return { pts: real.pts, prevClose: real.basePrice };
+      }
+      if (!hasActiveQuotesAuth()) {
+        const d = getDemoPeriodPerf(item, range);
+        return { pts: d.pts, prevClose: d.basePrice };
+      }
+      return null;
+    }
+
+    function setPerfRangeStatus(text) {
+      const el = document.getElementById('perf-range-status');
+      if (!el) return;
+      if (!text) {
+        el.textContent = '';
+        el.classList.add('hidden');
+      } else {
+        el.textContent = text;
+        el.classList.remove('hidden');
+      }
+    }
+
+    function updateMissingPerfHint() {
+      if (perfRange === '1D') {
+        setPerfRangeStatus('');
+        return;
+      }
+      if (!hasActiveQuotesAuth()) {
+        setPerfRangeStatus('範例示範（填 API Key 載入真實歷史）');
+        return;
+      }
+      const vis = getVisibleStocks().filter(s => (Number(s.shares) || 0) > 0);
+      const missingTw = vis.some(s => getCurrency(s) === 'TWD' && !s.lockedPrice && (!perfHistMap[s.symbol] || perfHistMap[s.symbol].length < 2));
+      const missingLocked = vis.some(s => s.lockedPrice);
+      if (missingTw && !fugleKey) {
+        setPerfRangeStatus('台股歷史區間需填 Fugle API Key');
+      } else if (missingLocked) {
+        setPerfRangeStatus('鎖定價標的顯示為 —');
+      } else {
+        setPerfRangeStatus('');
+      }
+    }
+
+    async function fetchPerfHistory(force = false) {
+      if (isFetchingPerfHist) return;
+      const active = stocks.filter(s => (Number(s.shares) || 0) > 0 && !s.lockedPrice);
+      const canUs = Boolean(activeProvider === 'alpaca' && alpacaKeyId && alpacaSecret);
+      const canTw = Boolean(fugleKey);
+      const usMissing = canUs ? active.filter(s => getCurrency(s) === 'USD' && (!perfHistMap[s.symbol] || perfHistMap[s.symbol].length < 5)) : [];
+      const twMissing = canTw ? active.filter(s => getCurrency(s) === 'TWD' && (!perfHistMap[s.symbol] || perfHistMap[s.symbol].length < 5)) : [];
+      const cacheFresh = (Date.now() - lastPerfHistFetchMs < 14400000);
+      if (!force && cacheFresh && usMissing.length === 0 && twMissing.length === 0) {
+        updateMissingPerfHint();
+        return;
+      }
+      if (!hasActiveQuotesAuth() || (!canUs && !canTw)) {
+        updateMissingPerfHint();
+        return;
+      }
+
+      isFetchingPerfHist = true;
+      setPerfRangeStatus('載入歷史報價中...');
+      let updated = false;
+
+      // 1) US Daily Bars (past ~380 days) via Alpaca with pagination
+      const usStocks = active.filter(s => getCurrency(s) === 'USD');
+      if (usStocks.length > 0 && activeProvider === 'alpaca' && alpacaKeyId && alpacaSecret) {
+        try {
+          const symsCsv = usStocks.map(s => encodeURIComponent(s.symbol)).join(',');
+          const startDate = new Date(Date.now() - 380 * 86400000);
+          const startIso = startDate.toISOString().slice(0, 10) + 'T00:00:00Z';
+          const headers = {
+            'APCA-API-KEY-ID': alpacaKeyId,
+            'APCA-API-SECRET-KEY': alpacaSecret,
+            'Accept': 'application/json'
+          };
+          const collected = {};
+          let pageToken = null;
+          let pages = 0;
+          let useFeedIex = true;
+          while (pages < 8) {
+            const tokParam = pageToken ? `&page_token=${encodeURIComponent(pageToken)}` : '';
+            const feedParam = useFeedIex ? '&feed=iex' : '';
+            let res = await fetch(`https://data.alpaca.markets/v2/stocks/bars?symbols=${symsCsv}&timeframe=1Day&start=${encodeURIComponent(startIso)}&limit=10000&adjustment=split${feedParam}${tokParam}`, { headers }).catch(() => null);
+            if (pages === 0 && useFeedIex && (!res || !res.ok)) {
+              useFeedIex = false;
+              res = await fetch(`https://data.alpaca.markets/v2/stocks/bars?symbols=${symsCsv}&timeframe=1Day&start=${encodeURIComponent(startIso)}&limit=10000&adjustment=split${tokParam}`, { headers }).catch(() => null);
+            }
+            if (!res || !res.ok) break;
+            const data = await res.json();
+            const barsBySym = (data && data.bars) ? data.bars : {};
+            Object.keys(barsBySym).forEach(sym => {
+              const arr = barsBySym[sym];
+              if (!Array.isArray(arr)) return;
+              if (!collected[sym]) collected[sym] = [];
+              arr.forEach(b => {
+                const c = Number(b.c);
+                const d = (b.t || '').slice(0, 10);
+                if (d && Number.isFinite(c) && c > 0) collected[sym].push({ d, c });
+              });
+            });
+            pageToken = data && data.next_page_token ? data.next_page_token : null;
+            pages++;
+            if (!pageToken) break;
+          }
+          Object.keys(collected).forEach(sym => {
+            if (collected[sym].length >= 2) {
+              collected[sym].sort((a, b) => a.d.localeCompare(b.d));
+              perfHistMap[sym] = collected[sym];
+              updated = true;
+            }
+          });
+        } catch (e) {}
+      }
+
+      // 2) TW Daily Candles (full 380 days via 2 Fugle windows <= 360d each so Dec 31 YTD/1Y never misses)
+      const twStocks = active.filter(s => getCurrency(s) === 'TWD');
+      if (twStocks.length > 0 && fugleKey) {
+        const now = new Date();
+        const fmt = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        const windows = [
+          [fmt(new Date(now.getTime() - 380 * 86400000)), fmt(new Date(now.getTime() - 355 * 86400000))],
+          [fmt(new Date(now.getTime() - 354 * 86400000)), fmt(now)]
+        ];
+        for (let i = 0; i < twStocks.length; i++) {
+          const item = twStocks[i];
+          const code = item.symbol.replace(/\.(TW|TWO)$/i, '').trim();
+          const byDate = new Map();
+          for (const [wFrom, wTo] of windows) {
+            try {
+              const res = await fetch(`https://api.fugle.tw/marketdata/v1.0/stock/historical/candles/${encodeURIComponent(code)}?timeframe=D&from=${wFrom}&to=${wTo}&fields=close&adjusted=true`, {
+                headers: { 'X-API-KEY': fugleKey, 'Accept': 'application/json' }
+              });
+              if (res.ok) {
+                const data = await res.json();
+                const arr = (data && Array.isArray(data.data)) ? data.data : [];
+                arr.forEach(b => {
+                  const d = String(b.date || '').slice(0, 10);
+                  const c = Number(b.close);
+                  if (d && Number.isFinite(c) && c > 0) byDate.set(d, { d, c });
+                });
+              }
+            } catch (e) {}
+            await new Promise(r => setTimeout(r, 60));
+          }
+          const parsed = [...byDate.values()].sort((a, b) => a.d.localeCompare(b.d));
+          if (parsed.length >= 2) {
+            perfHistMap[item.symbol] = parsed;
+            updated = true;
+          }
+        }
+      }
+
+      isFetchingPerfHist = false;
+      lastPerfHistFetchMs = Date.now();
+      if (updated) {
+        safeSetStorage(STORAGE_KEY_PERF_HIST, JSON.stringify({ ts: lastPerfHistFetchMs, data: perfHistMap }));
+      }
+      updateMissingPerfHint();
+      renderTreemap();
+    }
+
+    function updatePerfRangeUI() {
+      document.querySelectorAll('.pr-btn').forEach(btn => {
+        const act = btn.dataset.pr === perfRange;
+        btn.className = act
+          ? 'pr-btn pr-active px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-2xs transition'
+          : 'pr-btn px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+      });
+      const sortSel = document.getElementById('ranking-sort-select');
+      if (sortSel) {
+        const optDesc = sortSel.querySelector('option[value="pnl_desc"]');
+        const optAsc = sortSel.querySelector('option[value="pnl_asc"]');
+        const prefix = perfRange === '1D' ? '當日' : getPerfRangeMeta().label;
+        if (optDesc) optDesc.textContent = `${prefix}賺最多`;
+        if (optAsc) optAsc.textContent = `${prefix}賠最多`;
+      }
+      updateSparkToggleUI();
+    }
+
+    document.querySelectorAll('.pr-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nextRange = btn.dataset.pr || '1D';
+        if (nextRange === perfRange) return;
+        perfRange = nextRange;
+        updatePerfRangeUI();
+        if (perfRange === '1D') {
+          setPerfRangeStatus('');
+          renderTreemap();
+        } else {
+          renderTreemap();
+          fetchPerfHistory(false);
+        }
+      });
+    });
+
     const btnToggleSparklines = document.getElementById('btn-toggle-sparklines');
     if (btnToggleSparklines) {
       updateSparkToggleUI();
@@ -7335,7 +7722,10 @@
         safeSetStorage(STORAGE_KEY_SHOW_SPARK, showSparklines ? '1' : '0');
         updateSparkToggleUI();
         renderTreemap();
-        if (showSparklines) fetchIntradaySparklines(false);
+        if (showSparklines) {
+          if (perfRange === '1D') fetchIntradaySparklines(false);
+          else fetchPerfHistory(false);
+        }
       });
     }
 
